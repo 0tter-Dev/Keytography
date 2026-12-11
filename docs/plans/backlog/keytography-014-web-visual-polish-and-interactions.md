@@ -34,6 +34,7 @@ Cada plano anterior já entrega estilo básico (nada fica sem estilo por padrão
 - Toasts (`sonner`) para feedback de ações assíncronas (salvar, excluir, copiar, erro) em todas as telas que ainda não os usam de forma consistente.
 - QA de responsividade em breakpoints mobile/tablet/desktop para todas as telas de `keytography-008` a `013`.
 - Revisão de acessibilidade básica: navegação por teclado em todos os fluxos principais, contraste de texto nos 5 temas × 9 cores de destaque (validação amostral, não exaustiva).
+- Contraste da barra do indicador de força (`keytography-010`) contra a trilha `muted` nos temas claros: as faixas média (`bg-warning`) e forte (`bg-success`) ficam abaixo de 3:1 no tema claro (1,49 e 1,97) e no claro de alto contraste (1,63 e 2,16), medido na revisão do `010`; ajustar os tokens ou a trilha até 3:1 (WCAG 1.4.11) e cobrir com a guarda automática de contraste (`contrast.test.ts`).
 
 ## Out Of Scope
 
