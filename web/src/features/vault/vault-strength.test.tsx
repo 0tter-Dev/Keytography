@@ -141,6 +141,25 @@ describe('força da senha no detalhe da entrada', () => {
 })
 
 describe('a nota exibida é a da senha salva', () => {
+  it('criar uma entrada leva ao detalhe com a nota que a API calculou na criação', async () => {
+    const { calls } = renderVault(
+      {
+        'POST /vault/entries': { status: 201, body: ENTRY },
+        [`GET /vault/entries/${ID}`]: detailHandler(SHORT),
+        'GET /vault/entries': { body: [] },
+      },
+      '/vault/new',
+    )
+    await userEvent.type(await screen.findByLabelText(vault.form.fields.title), 'Banco')
+    await userEvent.type(screen.getByLabelText(vault.form.fields.password), PASSWORD)
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument() // nada é avaliado ao digitar
+    await userEvent.click(screen.getByRole('button', { name: vault.form.submitCreate }))
+
+    expect(await screen.findByText('Fraca · 59 de 100')).toBeInTheDocument()
+    expect(screen.getByText('Critérios atendidos: 2 de 4')).toBeInTheDocument()
+    expect(callsTo(calls, 'POST', '/vault/entries')).toHaveLength(1)
+  })
+
   it('depois de editar e salvar, o detalhe mostra a nota nova e nunca a de antes', async () => {
     let saved = false
     renderVault(
@@ -162,15 +181,15 @@ describe('a nota exibida é a da senha salva', () => {
     expect(screen.queryByText('Fraca · 59 de 100')).not.toBeInTheDocument()
   })
 
-  it('logo depois do clique que salva, a nota de antes não está na tela, nem por um instante', async () => {
-    let reads = 0
+  it('depois de salvar, a seção de força já aparece com a nota nova, nunca a de antes nem por um instante', async () => {
+    let saved = false
     renderVault(
       {
-        [`GET /vault/entries/${ID}`]: () => {
-          reads += 1
-          return { body: reads <= 2 ? SHORT : STRONG }
+        [`GET /vault/entries/${ID}`]: () => ({ body: saved ? STRONG : SHORT }),
+        [`PUT /vault/entries/${ID}`]: () => {
+          saved = true
+          return { body: ENTRY }
         },
-        [`PUT /vault/entries/${ID}`]: { body: ENTRY },
         'GET /vault/entries': { body: [] },
       },
       `/vault/${ID}`,
@@ -180,7 +199,10 @@ describe('a nota exibida é a da senha salva', () => {
     await userEvent.click(await screen.findByRole('button', { name: vault.form.submitUpdate }))
 
     expect(screen.queryByText('Fraca · 59 de 100')).not.toBeInTheDocument()
-    expect(await screen.findByText('Forte · 100 de 100')).toBeInTheDocument()
+    // O primeiro momento em que a seção volta à tela já é o da senha salva.
+    const region = await screen.findByRole('region', { name: vault.strength.title })
+    expect(region).toHaveTextContent('Forte · 100 de 100')
+    expect(region).not.toHaveTextContent('Fraca')
   })
 
   it('reabrir o detalhe busca a nota de novo (nada de nota guardada de antes)', async () => {
