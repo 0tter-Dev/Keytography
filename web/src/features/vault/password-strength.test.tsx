@@ -54,10 +54,15 @@ describe('faixas e fronteiras da nota (sem detalhamento, vale só a nota)', () =
     expect(meter).toHaveAttribute('aria-valuetext', `${band}, ${score} de 100`)
   })
 
-  it('a nota é arredondada antes da faixa, para o número e o nome nunca discordarem', () => {
-    render(<PasswordStrength score={39.6} />)
+  it.each([
+    [39.4, 'Fraca · 39 de 100'],
+    [39.6, 'Média · 40 de 100'],
+    [69.4, 'Média · 69 de 100'],
+    [69.6, 'Forte · 70 de 100'],
+  ])('a nota %d é arredondada (ao inteiro mais próximo) antes da faixa: %s', (score, summary) => {
+    render(<PasswordStrength score={score} />)
 
-    expect(screen.getByText('Média · 40 de 100')).toBeInTheDocument()
+    expect(screen.getByText(summary)).toBeInTheDocument()
   })
 
   it.each([
@@ -128,6 +133,17 @@ describe('a faixa é rebaixada pelos critérios que reprovaram', () => {
     expect(screen.getByText('Média · 90 de 100')).toBeInTheDocument()
   })
 
+  it('nota média com uma minoria reprovada continua média (só "metade ou mais" rebaixa a fraca)', () => {
+    const { rerender } = render(
+      <PasswordStrength score={55} detail={{ a: pass(), b: pass(), c: fail() }} />,
+    )
+    expect(screen.getByText('Média · 55 de 100')).toBeInTheDocument()
+
+    rerender(<PasswordStrength score={65} detail={{ ...ALL_PASSED, reuse: fail(0) }} />)
+    expect(screen.getByText('Média · 65 de 100')).toBeInTheDocument()
+    expect(strengthBand(55, [pass(), pass(), fail()])).toBe('medium')
+  })
+
   it('com um único critério: atendido é forte e reprovado é fraca', () => {
     const { rerender } = render(<PasswordStrength score={85} detail={{ length: pass() }} />)
     expect(screen.getByText('Forte · 85 de 100')).toBeInTheDocument()
@@ -182,6 +198,24 @@ describe('a faixa é rebaixada pelos critérios que reprovaram', () => {
 
     expect(screen.getByText('Fraca · 59 de 100')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', 'Fraca, 59 de 100')
+  })
+
+  it('o resumo "Critérios atendidos" e a lista chegam ao leitor de tela (nada oculto)', () => {
+    render(<PasswordStrength score={59} detail={ABC} />)
+
+    // `getByText` não ignora `aria-hidden`: a prova é não haver ancestral oculto.
+    expect(
+      screen.getByText('Critérios atendidos: 2 de 4').closest('[aria-hidden="true"]'),
+    ).toBeNull()
+    // `getByRole` ignora o que está oculto do leitor de tela.
+    expect(screen.getByRole('list')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('o resumo conta também os critérios desconhecidos no total', () => {
+    render(<PasswordStrength score={90} detail={{ ...ALL_PASSED, dictionaryWords: fail() }} />)
+
+    expect(screen.getByText('Critérios atendidos: 4 de 5')).toBeInTheDocument()
   })
 })
 
@@ -289,6 +323,41 @@ describe('critérios', () => {
     expect(row('Variedade de caracteres')).not.toHaveTextContent('nota')
     expect(screen.getByText('Critérios atendidos: 1 de 2')).toBeInTheDocument() // só `passed: true`
   })
+
+  it('"passed" em texto ("true") ou ausente não atende, e o critério sem "passed" continua na lista e na conta', () => {
+    render(
+      <PasswordStrength
+        score={90}
+        detail={
+          {
+            length: { score: 100, passed: 'true' },
+            entropy: { score: 80 },
+            reuse: pass(),
+          } as unknown as Record<string, CriterionResult>
+        }
+      />,
+    )
+
+    expect(row('Tamanho')).toHaveTextContent('Não atende')
+    expect(row('Variedade de caracteres')).toHaveTextContent('Não atende · nota 80')
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByText('Critérios atendidos: 1 de 3')).toBeInTheDocument()
+    expect(screen.getByText('Fraca · 90 de 100')).toBeInTheDocument() // 2 de 3 reprovados
+  })
+
+  it('a nota do critério é arredondada ao inteiro mais próximo, não truncada', () => {
+    render(<PasswordStrength score={59} detail={ABC} />)
+
+    expect(row('Tamanho')).toHaveTextContent('Não atende · nota 19') // 18,75
+    expect(row('Variedade de caracteres')).toHaveTextContent('Não atende · nota 18') // 17,6
+  })
+
+  it('a chave do critério é comparada exatamente: "Length" é um critério adicional, não "Tamanho"', () => {
+    render(<PasswordStrength score={80} detail={{ Length: pass() }} />)
+
+    expect(screen.getByText(strength.criteria.unknown)).toBeInTheDocument()
+    expect(screen.queryByText('Tamanho')).not.toBeInTheDocument()
+  })
 })
 
 describe('dados estranhos da API não quebram a tela', () => {
@@ -329,10 +398,23 @@ describe('dados estranhos da API não quebram a tela', () => {
     expect(screen.getAllByText(strength.criteria.unknown)).toHaveLength(3)
   })
 
+  it('um critério que é uma lista é ignorado e não entra na conta', () => {
+    render(
+      <PasswordStrength
+        score={90}
+        detail={{ length: [false], reuse: pass() } as unknown as Record<string, CriterionResult>}
+      />,
+    )
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('Critérios atendidos: 1 de 1')).toBeInTheDocument()
+    expect(screen.getByText('Forte · 90 de 100')).toBeInTheDocument()
+  })
+
   it('as funções puras ignoram o que não é critério', () => {
     expect(validCriteria(null)).toEqual([])
     expect(validCriteria([pass()])).toEqual([])
-    expect(validCriteria({ a: null, b: 3, c: pass() })).toEqual([['c', pass()]])
+    expect(validCriteria({ a: null, b: 3, c: pass(), d: [pass()] })).toEqual([['c', pass()]])
   })
 })
 

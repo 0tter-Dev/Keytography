@@ -28,16 +28,19 @@ export type CriterionResult = { score: number; passed: boolean }
 
 /**
  * Os critérios que a tela pode mostrar: só objetos (o detalhamento da API é um mapa de critério para
- * resultado; qualquer outra forma, ou uma entrada nula, é ignorada em vez de quebrar a tela).
+ * resultado; qualquer outra forma, ou uma entrada nula ou lista, é ignorada em vez de quebrar a tela).
  */
 export function validCriteria(detail: unknown): [string, CriterionResult][] {
-  if (typeof detail !== 'object' || detail === null || Array.isArray(detail)) {
+  if (!isPlainObject(detail)) {
     return []
   }
-  return Object.entries(detail).filter(
-    (entry): entry is [string, CriterionResult] =>
-      typeof entry[1] === 'object' && entry[1] !== null,
+  return Object.entries(detail).filter((entry): entry is [string, CriterionResult] =>
+    isPlainObject(entry[1]),
   )
+}
+
+function isPlainObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /**
