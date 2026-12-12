@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
-import type { EntryInput } from './vault-api'
+import type { EntryInput, GeneratorRequest } from './vault-api'
 
 export type FieldRow = { name: string; value: string }
 export type EntryFormValues = {
@@ -55,5 +55,55 @@ export function toEntryInput(values: EntryFormValues): EntryInput {
       fields.length === 0
         ? null
         : Object.fromEntries(fields.map((field) => [field.name.trim(), field.value])),
+  }
+}
+
+export type GeneratorFormValues = {
+  length: string
+  minimumScore: string
+  includeSymbols: boolean
+  excludeAmbiguousCharacters: boolean
+}
+
+export const GENERATOR_DEFAULTS: GeneratorFormValues = {
+  length: '20',
+  minimumScore: '',
+  includeSymbols: true,
+  excludeAmbiguousCharacters: false,
+}
+
+/** Só dígitos (sem sinal, decimal nem expoente) e dentro dos limites que a API aceita. */
+const isIntegerIn = (value: string, min: number, max: number) =>
+  /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max
+
+/**
+ * Parâmetros do gerador, com os mesmos limites da API. Os números são campos de texto: um campo
+ * `number` devolve vazio para o que não entende, e a nota mínima vazia valeria o padrão em silêncio.
+ */
+export function generatorSchema(t: TFunction) {
+  return z.object({
+    length: z
+      .string()
+      .trim()
+      .refine((value) => isIntegerIn(value, 1, 128), t('vault.generator.validation.length')),
+    minimumScore: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === '' || isIntegerIn(value, 0, 100),
+        t('vault.generator.validation.minimumScore'),
+      ),
+    includeSymbols: z.boolean(),
+    excludeAmbiguousCharacters: z.boolean(),
+  })
+}
+
+/** Nota mínima em branco vai `null` (a API usa 70); `0` é um valor e vai como 0. */
+export function toGeneratorRequest(values: GeneratorFormValues): GeneratorRequest {
+  return {
+    length: Number(values.length),
+    minimumScore: values.minimumScore === '' ? null : Number(values.minimumScore),
+    includeSymbols: values.includeSymbols,
+    excludeAmbiguousCharacters: values.excludeAmbiguousCharacters,
   }
 }
