@@ -1,10 +1,10 @@
 ---
 id: keytography-010
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: patch
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 10
 depends_on: [keytography-009]
@@ -166,3 +166,13 @@ Testes: `password-strength.test.tsx` (componente e funções puras) e `vault-str
 - `docs/STATUS.md` e `docs/ROADMAP.md`: refletir o novo status (e a frase sobre os planos em `backlog`).
 
 ## Outcome
+
+Entregue via [PR #37](https://github.com/0tter-Dev/Keytography/pull/37), mergeada em `main` (merge commit `2978761`, sem squash) em 2026-12-10, depois da revisão do plano no [PR #36](https://github.com/0tter-Dev/Keytography/pull/36) (`Invariants And Failure Modes` revisada contra a API real e aprovada em 2026-10-23 antes da ativação). Commits da branch: `ee4a2ed` (ativação), `9966dd3` (componente `PasswordStrength` no detalhe da entrada: medidor `role="meter"`, faixa em texto, critérios com rótulos em português, token de cor `warning`) e `7f1d143` (1ª auditoria). Os achados da 2ª auditoria chegaram depois do merge e foram entregues no [PR #38](https://github.com/0tter-Dev/Keytography/pull/38) (merge commit `846bafb`, em 2026-12-10; commits `893450b`, testes e critério em lista ignorado, e `c157cc5`, documentação).
+
+Auditado duas vezes via `project-audit` como gate pré-merge, sempre em subagente de contexto limpo. A 1ª rodada achou quatro pontos importantes: (A1) a faixa só pela média mostrava senhas fracas comuns como média ou forte (`password` 74, `Password1` 81, `abc` 59), corrigido com o rebaixamento da faixa pelos critérios reprovados, decisão do usuário; (A2) o roteiro manual de `running-locally.md` estava errado; (A3) o `style` inline contrariava o guia de convenções, que ganhou a exceção da largura da barra; (A4) a `Verification Matrix` tinha sido alterada sem aprovação. Também achou nove menores, todos corrigidos no PR #37. A 2ª rodada não teve críticos nem importantes e recomendou liberar o merge, com nove achados menores (F1 a F9) tratados no PR #38: lacunas de teste da regra central, do arredondamento e de dados de borda; atribuição e contagem das mutações na matriz; redação das aprovações (o arredondamento, o token `warning` e os documentos extras tinham sido decididos sem consulta e foram confirmados pelo usuário em 2026-12-10); `Objective` e `Context` alinhados à regra nova; contraste da barra registrado no `keytography-014`; e o fluxo "criar e ver a nota".
+
+Validação final (depois do PR #38): `npm run lint`, `format:check` e `build` limpos; 407/407 testes do `web/` (eram 339 na `main` antes do PR #37) em 3 execuções e 1 embaralhada; `dotnet test` 174/174 (inclui a governança documental); CI (`build` e `web`) verde nos dois PRs; `docs/reference/openapi.json` e `schema.d.ts` sem diferença (nenhum endpoint alterado). Invariantes provadas por mutação: 49 mutações na 1ª rodada (47 mortas, 2 equivalentes) e 15 na 2ª (todas mortas), detalhadas na `Verification Matrix`. Verificação manual em 2026-10-23 contra a API real, pelo roteiro de `docs/guides/running-locally.md` (passo 8): senha curta e inédita "Fraca · 59 de 100" com 2 de 4 critérios, a mesma reutilizada "Fraca · 34", senha longa "Forte · 100" e a forte repetida "Média · 75"; **não verificados manualmente:** um leitor de tela real e os temas claros.
+
+Limitações conhecidas, aceitas e registradas (`Known Limitations` e capability `web-interface`): (1) sem pré-visualização da força nos formulários (a API não avalia sem salvar); (2) a nota é a do último salvamento (o reuso não é recalculado quando outras contas mudam); (3) as faixas e o rebaixamento são apresentação do cliente, e o número continua sendo a média da API (mudar a agregação seria plano de backend); (4) a nota só aparece no detalhe; (5) nos temas claros a barra das faixas média e forte tem contraste abaixo de 3:1 contra a trilha, com correção registrada no `Scope` do `keytography-014`.
+
+`actual_version_impact: minor` — diverge do `expected_version_impact: patch`, com justificativa aprovada pelo usuário em 2026-10-23 (1ª auditoria): a entrega é um recurso visível novo do cliente web (o indicador de força), e o projeto classifica assim as entregas de tela nova (`008`, `009` e `017` foram `minor`); não houve alteração de API, banco ou contrato. O PR #38 sozinho foi `patch`.
