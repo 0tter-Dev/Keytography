@@ -1,6 +1,6 @@
 ---
 id: keytography-011
-status: backlog
+status: active
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -55,6 +55,8 @@ Integrar o gerador de senha (`keytography-006`) aos formulários de entrada de c
 
 ## Approval
 
+Ativado e aprovado pelo usuário em 2026-12-12, ao pedir explicitamente a ativação e a implementação deste plano. **A seção `Invariants And Failure Modes` (com `Known Limitations` e `Verification Matrix`) foi revisada contra a API real e aprovada pelo usuário em 2026-10-23** (revisão do plano, [PR #36](https://github.com/0tter-Dev/Keytography/pull/36)), junto com a emenda ao ADR-0007; **os cinco acréscimos marcados com "(2026-12-12)" foram levantados na releitura antes de codar e aprovados pelo usuário nesse dia, antes da ativação** ("Aprovo todos os cinco acréscimos, então pode ativar e implementar o `011`"). O plano não altera API, banco nem contrato (`expected_version_impact: minor`), e a única capability autorizada é `web-interface`.
+
 ## Acceptance Criteria
 
 - Gerar uma senha com parâmetros válidos mostra-a oculta no modal, com a nota e o detalhamento; "Usar esta senha" preenche o campo de senha do formulário e fecha o modal.
@@ -86,6 +88,11 @@ Invariantes (devem valer sempre):
 - **Fim de sessão ou troca de conta** com o modal aberto desmonta o modal e descarta o valor; o clipboard pendente é limpo pelo `SessionController` (ADR-0007).
 - **A senha gerada é tratada como qualquer segredo do `009`:** oculta por padrão, revelar com ocultação automática em 30 s, valor renderizado como texto e campos sem corretor ortográfico nem preenchimento automático.
 - **A nota do modal não é a nota final:** o gerador não avalia reuso; o modal não promete a nota que a entrada terá depois de salva.
+- **Nada no modal salva a entrada (2026-12-12):** Enter num parâmetro, "Gerar", "Gerar novamente" e "Usar esta senha" nunca enviam o formulário da entrada (o modal é filho do formulário na árvore do React, e o evento de envio sobe por ela mesmo com o modal fora dele no DOM).
+- **Cada senha nova começa oculta, e a anterior some (2026-12-12):** pedir outra geração descarta a anterior; se a nova falhar, não fica senha na tela nem "Usar esta senha".
+- **Sem gerador durante o salvamento (2026-12-12):** o botão "Gerar senha" fica desabilitado enquanto o formulário salva, para nenhuma senha aplicada ficar fora do que foi enviado.
+- **Aplicar deixa o campo de senha oculto (2026-12-12),** mesmo que estivesse revelado.
+- **Valores de borda (2026-12-12):** a nota mínima `0` é enviada como 0 (só o campo vazio usa o padrão 70 do servidor); tamanho e nota mínima só aceitam inteiros; uma resposta 200 sem senha conta como erro e nunca preenche o campo.
 
 ## Known Limitations
 
@@ -111,6 +118,11 @@ Invariantes (devem valer sempre):
 | Segredo fora de storage, URL, título, `console` e cache | teste de vazamento (padrão do `vault-secrets`) | mutação: gravar o valor no storage |
 | Oculta por padrão, valor como texto, sem corretor | testes por papel e atributos | mutações: campo visível; `dangerouslySetInnerHTML`; remover atributos |
 | Nota do modal vem do `PasswordStrength` do `010` | teste com notas e detalhes mockados | mutação: omitir o componente |
+| Nada no modal salva a entrada | teste com Enter e cliques no modal, contando `POST`/`PUT` | mutação: deixar o evento de envio subir |
+| Nova geração começa oculta; falha não deixa senha anterior | testes de gerar de novo revelada e de falha depois de um sucesso | mutações: manter o revelado; manter o resultado anterior |
+| "Gerar senha" desabilitado durante o salvamento | teste com salvamento lento | mutação: não desabilitar |
+| Aplicar oculta o campo | teste com o campo revelado antes de aplicar | mutação: manter o revelado |
+| Nota mínima 0, inteiros, 200 sem senha | testes dos parâmetros e da resposta vazia | mutações: tratar 0 como vazio; aceitar decimais; aplicar senha vazia |
 
 ## Documentation Updates
 
