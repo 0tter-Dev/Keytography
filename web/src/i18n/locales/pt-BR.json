@@ -211,6 +211,33 @@
       "done": "Copiado. A área de transferência será limpa em cerca de {{seconds}} segundos.",
       "unavailable": "A área de transferência não está disponível neste navegador ou neste endereço."
     },
+    "generator": {
+      "open": "Gerar senha",
+      "title": "Gerar senha",
+      "description": "Escolha os parâmetros. A senha gerada só entra no formulário se você pedir.",
+      "fields": {
+        "length": "Tamanho",
+        "minimumScore": "Nota mínima",
+        "symbols": "Incluir símbolos",
+        "excludeAmbiguous": "Excluir caracteres ambíguos (0 O 1 l I)"
+      },
+      "minimumScoreHint": "Nota mínima de 0 a 100; em branco, vale 70.",
+      "generate": "Gerar",
+      "generateAgain": "Gerar novamente",
+      "generating": "Gerando…",
+      "result": "Senha gerada",
+      "reuseNote": "Esta nota não considera o reuso: depois de salva, a entrada pode receber outra.",
+      "use": "Usar esta senha",
+      "cancel": "Cancelar",
+      "validation": {
+        "length": "Use um número inteiro de 1 a 128.",
+        "minimumScore": "Use um número inteiro de 0 a 100, ou deixe em branco."
+      },
+      "errors": {
+        "unreachableScore": "Não foi possível gerar uma senha com essa nota mínima. Tente um tamanho maior ou uma nota mínima menor.",
+        "generic": "Não foi possível gerar a senha. Tente de novo."
+      }
+    },
     "strength": {
       "title": "Força da senha",
       "notEvaluated": "Ainda não avaliada",

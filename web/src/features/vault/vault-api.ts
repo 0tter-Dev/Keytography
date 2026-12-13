@@ -4,6 +4,8 @@ import type { components } from '@/api/schema'
 export type EntryListItem = components['schemas']['VaultEntryListItemResponse']
 export type EntryDetail = components['schemas']['VaultEntryDetailResponse']
 export type HistoryItem = components['schemas']['VaultEntryHistoryItemResponse']
+export type GeneratorRequest = components['schemas']['GeneratePasswordRequest']
+export type GeneratedPassword = components['schemas']['GeneratePasswordResponse']
 
 /** O que o formulário envia: `PUT` substitui a entrada inteira, então vai sempre tudo. */
 export type EntryInput = {
@@ -14,7 +16,8 @@ export type EntryInput = {
 }
 
 /** Falhas que a interface sabe explicar. 403 e 404 não se distinguem: nada vaza sobre ids alheios. */
-export type VaultFailure = 'notFound' | 'unauthorized' | 'validation' | 'network' | 'unknown'
+export type VaultFailure =
+  'notFound' | 'unauthorized' | 'validation' | 'unprocessable' | 'network' | 'unknown'
 
 export class VaultError extends Error {
   readonly failure: VaultFailure
@@ -37,6 +40,10 @@ function failureFor(status: number): VaultFailure {
   }
   if (status === 403 || status === 404) {
     return 'notFound'
+  }
+  if (status === 422) {
+    // Só o gerador responde 422: a nota mínima não foi atingida.
+    return 'unprocessable'
   }
   return status === 400 ? 'validation' : 'unknown'
 }
@@ -131,4 +138,16 @@ export async function permanentlyDeleteEntry(id: string): Promise<void> {
   await execute(() => api.DELETE('/vault/entries/{id}/permanent', { params: { path: { id } } }), {
     notFoundIsOk: true,
   })
+}
+
+/**
+ * Gera uma senha. A resposta É o segredo (exceção do ADR-0007): quem chama a mantém só no estado do
+ * modal. Uma resposta sem senha conta como falha, para nunca preencher o campo com vazio.
+ */
+export async function generatePassword(body: GeneratorRequest): Promise<GeneratedPassword> {
+  const generated = required(await execute(() => api.POST('/passwords/generate', { body })))
+  if (typeof generated.password !== 'string' || generated.password === '') {
+    throw new VaultError('unknown')
+  }
+  return generated
 }

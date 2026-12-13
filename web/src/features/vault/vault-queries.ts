@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   createEntry,
+  generatePassword,
   getEntry,
   getHistory,
   listEntries,
@@ -95,6 +96,14 @@ function useVaultMutation<TVariables, TData>(
     gcTime: 0,
     onSuccess: () => refreshAfterChange(queryClient),
   })
+}
+
+/**
+ * Geração de senha. O resultado traz a senha em texto (exceção do ADR-0007): `gcTime: 0`, sem
+ * invalidar nada, e o modal chama `reset()` a cada nova geração e ao ser desmontado.
+ */
+export function useGeneratePassword() {
+  return useMutation({ mutationFn: generatePassword, gcTime: 0 })
 }
 
 export function useCreateEntry() {
