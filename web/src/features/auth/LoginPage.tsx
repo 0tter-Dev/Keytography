@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { login, type AuthFailure } from './auth-api'
 import { loginSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -30,7 +31,7 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(schema) })
 
-  async function onSubmit(values: LoginValues) {
+  const onSubmit = useSingleFlight(async (values: LoginValues) => {
     setFailure(null)
     const result = await login(values)
     if (!result.ok) {
@@ -39,7 +40,7 @@ export function LoginPage() {
     }
     signIn(result.data.token, result.data.expiresAt)
     navigate(loginRedirectTarget(location.state), { replace: true })
-  }
+  })
 
   return (
     <Card className="flex flex-col gap-4">

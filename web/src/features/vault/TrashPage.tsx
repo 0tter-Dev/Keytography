@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { ConfirmPermanentDeleteDialog } from './ConfirmPermanentDeleteDialog'
 import { VaultError, type EntryListItem } from './vault-api'
 import {
@@ -39,10 +40,7 @@ export function TrashPage() {
     }
   }
 
-  async function restoreEntry(entry: EntryListItem) {
-    if (restore.isPending) {
-      return
-    }
+  const restoreEntry = useSingleFlight(async (entry: EntryListItem) => {
     const startedIn = captureSessionContext()
     try {
       await restore.mutateAsync(entry.id)
@@ -50,10 +48,10 @@ export function TrashPage() {
     } catch (error) {
       reportFailure(error, startedIn, t('vault.trash.restoreFailed'))
     }
-  }
+  })
 
-  async function deleteForever() {
-    if (!target || permanentDelete.isPending) {
+  const deleteForever = useSingleFlight(async () => {
+    if (!target) {
       return
     }
     const startedIn = captureSessionContext()
@@ -65,7 +63,7 @@ export function TrashPage() {
     } finally {
       setTarget(null)
     }
-  }
+  })
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">

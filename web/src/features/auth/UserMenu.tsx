@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { logoutSession } from './session'
 import { useCurrentUser } from './use-current-user'
 
@@ -21,7 +22,7 @@ export function UserMenu({ collapsed = false, onNavigate }: UserMenuProps) {
   const { data: user } = useCurrentUser()
   const [leaving, setLeaving] = useState(false)
 
-  async function logout() {
+  const logout = useSingleFlight(async () => {
     setLeaving(true)
     // Revoga a sessão na API e só então limpa o estado local (o cache de consultas é limpo pelo
     // `SessionController`). Se a API não responder, o estado local é limpo mesmo assim.
@@ -31,7 +32,7 @@ export function UserMenu({ collapsed = false, onNavigate }: UserMenuProps) {
     }
     onNavigate?.()
     navigate('/login', { replace: true })
-  }
+  })
 
   return (
     <div className={cn('flex items-center gap-2', collapsed ? 'justify-center' : 'px-3')}>
