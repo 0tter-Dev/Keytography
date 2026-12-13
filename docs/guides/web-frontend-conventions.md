@@ -103,6 +103,8 @@ A preferência é persistida em `localStorage` (`keytography.appearance`); `inde
 - React Hook Form + Zod, com `zodResolver`. O schema vive em uma função que recebe `t` (`loginSchema(t)`, em `features/auth/auth-schemas.ts`), para que as mensagens de validação saiam do arquivo de tradução; o formulário o memoiza com `useMemo(() => schema(t), [t])`.
 - O schema **espelha as regras da API** (por exemplo, senha ≥ 8 caracteres), mas a API continua sendo a autoridade: falhas vindas dela são mapeadas por tipo (`AuthFailure`) para um texto traduzido, nunca exibindo a mensagem crua do servidor.
 - Use `FormField` (rótulo + controle + erro ligados por ARIA) com `Input`, e `Alert` para erros do formulário como um todo. Campos de senha usam `autoComplete` correto (`current-password`/`new-password`).
+- **Formulário dentro de um diálogo aberto de outro formulário:** o `onSubmit` do de dentro precisa de `preventDefault()` e `stopPropagation()`. O React propaga o `submit` pela árvore de componentes, mesmo com o diálogo num portal, e o formulário de fora seria enviado junto (ver `PasswordGeneratorDialog`).
+- Caixa de marcação: `CheckboxField` (`components/ui/`). Campo numérico que aceita vazio com significado próprio usa texto com `inputMode="numeric"`, não `type="number"` (que devolve vazio para o que não entende).
 
 ## Sessão e rotas protegidas
 
@@ -124,6 +126,7 @@ Regras para qualquer tela que exiba ou manipule uma senha (decisão no [ADR-0007
 - **Mostrar um segredo** com `SecretValue` (oculto por padrão; `useReveal` oculta sozinho em 30 s, ao ocultar a aba e ao sair da tela) e **copiar** com `CopyButton`, que usa `lib/secret-clipboard.ts` (limpeza em 20 s; limpa no logout, na expiração e na troca de conta, na hora se a janela tem foco). Não chame `navigator.clipboard` direto para segredos.
 - **Campos de senha de dados do cofre** usam `autoComplete="new-password"` (`PasswordInput`) e os demais `autoComplete="off"`: a senha de uma entrada não é credencial do Keytography.
 - **Valores do usuário como texto:** nada de `dangerouslySetInnerHTML` nem link automático.
+- **Gerador de senha** (`PasswordGeneratorDialog`): única mutação que devolve o segredo ([ADR-0007](../decisions/ADR-0007-web-client-secret-handling.md), item 9). O valor fica no estado do corpo do diálogo (desmontado ao fechar), com `gcTime: 0` e `reset()`; cada geração nova começa oculta; só o clique em "Usar esta senha" leva o valor ao formulário.
 - **Ação irreversível** pede confirmação digitada (`ConfirmPermanentDeleteDialog` sobre o primitivo `ui/dialog`); ação reversível que tira algo da vista pede confirmação direta (`ConfirmMoveToTrashDialog`); o botão de qualquer mutação fica desabilitado enquanto ela voa.
 - **Um refetch que falha não apaga o que já está na tela:** trate erro de carregamento só quando NÃO há dado (`!query.data`), nunca por `isError` sozinho.
 - Um `401` do cofre que o cliente de sessão não explica (conta ainda por conferir, refresh sem resposta) avisa que nada foi feito (`features/vault/vault-feedback.ts`); se a sessão terminou ou a conta trocou, valem os avisos do cliente.

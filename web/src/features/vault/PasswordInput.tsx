@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { RevealButton } from './RevealButton'
@@ -10,9 +10,24 @@ import { useReveal } from './use-reveal'
  * oferecer salvar credenciais (`off` é ignorado em campos de senha) — a senha de uma entrada não é
  * uma credencial do próprio Keytography.
  */
-export function PasswordInput(props: Omit<ComponentProps<typeof Input>, 'type' | 'autoComplete'>) {
+export function PasswordInput({
+  hideToken = 0,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Input>, 'type' | 'autoComplete'> & {
+  /** Mudar o valor oculta o campo (ex.: ao aplicar uma senha gerada, mesmo que estivesse revelado). */
+  hideToken?: number
+  /** Ações ao lado do campo, depois do botão de mostrar. */
+  children?: ReactNode
+}) {
   const { t } = useTranslation()
-  const { revealed, toggle } = useReveal()
+  const { revealed, toggle, hide } = useReveal()
+  const [seenToken, setSeenToken] = useState(hideToken)
+  // Ajuste durante a renderização (e não num efeito): o valor novo nunca é pintado revelado.
+  if (seenToken !== hideToken) {
+    setSeenToken(hideToken)
+    hide()
+  }
 
   return (
     <div className="flex items-center gap-2">
@@ -28,6 +43,7 @@ export function PasswordInput(props: Omit<ComponentProps<typeof Input>, 'type' |
         revealed={revealed}
         onToggle={toggle}
       />
+      {children}
     </div>
   )
 }

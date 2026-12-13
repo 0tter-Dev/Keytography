@@ -28,5 +28,6 @@ export function useReveal() {
   }, [revealed])
 
   const toggle = useCallback(() => setRevealed((current) => !current), [])
-  return { revealed, toggle }
+  const hide = useCallback(() => setRevealed(false), [])
+  return { revealed, toggle, hide }
 }

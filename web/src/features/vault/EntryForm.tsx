@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { PasswordGeneratorDialog } from './PasswordGeneratorDialog'
 import { PasswordInput } from './PasswordInput'
 import type { VaultFailure } from './vault-api'
 import { entrySchema, type EntryFormValues } from './vault-schemas'
@@ -40,9 +41,17 @@ export function EntryForm({
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<EntryFormValues>({ resolver: zodResolver(schema), defaultValues })
   const { fields, append, remove } = useFieldArray({ control, name: 'fields' })
+  // Sobe a cada senha gerada aplicada: o campo volta a ficar oculto.
+  const [appliedCount, setAppliedCount] = useState(0)
+
+  function applyGenerated(password: string) {
+    setAppliedCount((count) => count + 1)
+    setValue('password', password, { shouldDirty: true, shouldValidate: true })
+  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -68,7 +77,9 @@ export function EntryForm({
         <Input autoComplete="off" {...register('login')} />
       </FormField>
       <FormField label={t('vault.form.fields.password')} error={errors.password?.message}>
-        <PasswordInput {...register('password')} />
+        <PasswordInput {...register('password')} hideToken={appliedCount}>
+          <PasswordGeneratorDialog disabled={isSubmitting} onUse={applyGenerated} />
+        </PasswordInput>
       </FormField>
 
       <fieldset className="flex flex-col gap-3">

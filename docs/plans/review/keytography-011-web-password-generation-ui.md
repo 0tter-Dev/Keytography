@@ -1,6 +1,6 @@
 ---
 id: keytography-011
-status: backlog
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -55,6 +55,8 @@ Integrar o gerador de senha (`keytography-006`) aos formulários de entrada de c
 
 ## Approval
 
+Ativado e aprovado pelo usuário em 2026-12-12, ao pedir explicitamente a ativação e a implementação deste plano. **A seção `Invariants And Failure Modes` (com `Known Limitations` e `Verification Matrix`) foi revisada contra a API real e aprovada pelo usuário em 2026-10-23** (revisão do plano, [PR #36](https://github.com/0tter-Dev/Keytography/pull/36)), junto com a emenda ao ADR-0007; **os cinco acréscimos marcados com "(2026-12-12)" foram levantados na releitura antes de codar e aprovados pelo usuário nesse dia, antes da ativação** ("Aprovo todos os cinco acréscimos, então pode ativar e implementar o `011`"). O plano não altera API, banco nem contrato (`expected_version_impact: minor`), e a única capability autorizada é `web-interface`.
+
 ## Acceptance Criteria
 
 - Gerar uma senha com parâmetros válidos mostra-a oculta no modal, com a nota e o detalhamento; "Usar esta senha" preenche o campo de senha do formulário e fecha o modal.
@@ -86,6 +88,11 @@ Invariantes (devem valer sempre):
 - **Fim de sessão ou troca de conta** com o modal aberto desmonta o modal e descarta o valor; o clipboard pendente é limpo pelo `SessionController` (ADR-0007).
 - **A senha gerada é tratada como qualquer segredo do `009`:** oculta por padrão, revelar com ocultação automática em 30 s, valor renderizado como texto e campos sem corretor ortográfico nem preenchimento automático.
 - **A nota do modal não é a nota final:** o gerador não avalia reuso; o modal não promete a nota que a entrada terá depois de salva.
+- **Nada no modal salva a entrada (2026-12-12):** Enter num parâmetro, "Gerar", "Gerar novamente" e "Usar esta senha" nunca enviam o formulário da entrada (o modal é filho do formulário na árvore do React, e o evento de envio sobe por ela mesmo com o modal fora dele no DOM).
+- **Cada senha nova começa oculta, e a anterior some (2026-12-12):** pedir outra geração descarta a anterior; se a nova falhar, não fica senha na tela nem "Usar esta senha".
+- **Sem gerador durante o salvamento (2026-12-12):** o botão "Gerar senha" fica desabilitado enquanto o formulário salva, para nenhuma senha aplicada ficar fora do que foi enviado.
+- **Aplicar deixa o campo de senha oculto (2026-12-12),** mesmo que estivesse revelado.
+- **Valores de borda (2026-12-12):** a nota mínima `0` é enviada como 0 (só o campo vazio usa o padrão 70 do servidor); tamanho e nota mínima só aceitam inteiros; uma resposta 200 sem senha conta como erro e nunca preenche o campo.
 
 ## Known Limitations
 
@@ -98,25 +105,45 @@ Invariantes (devem valer sempre):
 
 ## Verification Matrix
 
-| Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
+Testes: `password-generator.test.tsx` (49). Mutações manuais: um script edita o código, roda esse arquivo e restaura. **32 mutações: 30 mortas e 2 equivalentes** (numeradas; as equivalentes estão depois da tabela).
+
+| Invariante ou critério | Teste | Mutações que o fazem falhar |
 | --- | --- | --- |
-| Cancelar, Esc e clique fora não alteram o campo; reabrir não mostra o valor anterior | teste do modal | mutações: aplicar ao abrir; manter o estado ao fechar |
-| Aplicar preenche o campo (valor, alterado, validado) e fecha | teste do formulário com o modal | mutação: fechar sem preencher |
-| 422 tem mensagem própria e mantém os parâmetros | teste com API 422 | mutação: tratar como erro genérico |
-| 400 vira erro de campo; limites validados no cliente | testes com 400 e com valores fora da faixa | mutações: ignorar `fieldErrors`; remover o limite |
-| Gerar de novo chama a API outra vez e muda a senha | teste com duas chamadas | mutação: cache da primeira resposta |
-| Uma geração por vez; resposta tardia descartada | testes com resposta lenta e modal fechado | mutações: não desabilitar o botão; aplicar a resposta tardia |
-| 401 sem explicação avisa; com explicação só o aviso do `017` | testes de `unauthorized` (refresh 503 e 401; troca de conta) | mutações: aviso sempre e nunca; sem comparar `epoch`/`accountVersion` |
-| Fim de sessão e troca de conta descartam o valor e o clipboard | teste com `signOut` e troca de conta com o modal aberto | mutação: manter o estado |
-| Segredo fora de storage, URL, título, `console` e cache | teste de vazamento (padrão do `vault-secrets`) | mutação: gravar o valor no storage |
-| Oculta por padrão, valor como texto, sem corretor | testes por papel e atributos | mutações: campo visível; `dangerouslySetInnerHTML`; remover atributos |
-| Nota do modal vem do `PasswordStrength` do `010` | teste com notas e detalhes mockados | mutação: omitir o componente |
+| Cancelar, Esc e clique fora não alteram o campo; reabrir não mostra o valor nem os parâmetros anteriores | os três modos de fechar na edição | 21 (valor reaproveitado entre aberturas); 30 (parâmetros mantidos) |
+| "Usar" preenche o campo (validado), fecha e não salva; o valor vai no salvamento | criar e editar com o corpo do `POST`/`PUT`; erro de senha obrigatória some | 18 (não fecha); 19 (não preenche); 20 (não valida) |
+| Nada no modal salva a entrada | Enter nos parâmetros e todos os botões, ao criar e ao editar | 01 (o envio sobe ao formulário) |
+| 422 tem mensagem própria e mantém os parâmetros; o texto do servidor não aparece | resposta 422 com `message` | 14 (tratado como genérico); 29 (texto do servidor) |
+| 400 vira erro de campo; limites inteiros validados no cliente | 400 com campos; valores fora da faixa, decimais, expoente e texto; limites 1, 128 e 100 | 10 (decimal e expoente); 11 e 12 (sem limites); 15 (erros de campo ignorados) |
+| Nota mínima 0 vai como 0, vazio vai `null` | corpo da chamada | 08 (0 vira vazio); 09 (vazio vira 0) |
+| 200 sem senha é erro e nunca preenche | respostas `{}` e senha vazia | 13 (aceita) |
+| Gerar de novo chama outra vez, mostra o valor novo e começa oculto; falha ou parâmetro inválido não deixa a anterior | duas respostas; revelar antes; sucesso seguido de 422 e de parâmetro inválido | 02 (não descarta); 03 (herda o revelado) |
+| Uma geração por vez | botão desabilitado; dois envios no mesmo instante; nada fica travado depois | 04 (botão habilitado); 05 (sem trava); 31 e 32 (trava não é solta) |
+| Resposta tardia descartada, mesmo com o modal reaberto | resposta presa, Esc, reabrir | 21 |
+| "Gerar senha" desabilitado durante o salvamento | `POST` preso | 06 |
+| "Usar" deixa o campo oculto | revelar antes de usar | 07 |
+| 401 sem explicação avisa; com explicação fica só o aviso do `017` | refresh 503; refresh 401; troca de conta | 17 (nunca avisa); a 16 é equivalente |
+| Fim de sessão, expiração e troca de conta descartam o valor e limpam o clipboard | os três com o modal aberto | o descarte é das rotas protegidas e do `SessionController` (provados nos testes deles); aqui se prova o resultado |
+| Segredo fora de storage, URL, título, `console` e cache depois de fechar | gerar, revelar, copiar e cancelar | 22 (sem `gcTime: 0`); 24 (grava no storage); 25 (`console`) |
+| Oculta por padrão, só leitura, sem corretor nem preenchimento | atributos do campo gerado | 26 (visível); 27 (sem `spellCheck`) |
+| Força vem do `PasswordStrength` do `010` | medidor e critérios no modal | 28 (sem o componente) |
+
+**Mutantes equivalentes** (sobrevivem sem indicar lacuna): **16** (avisar também o 401 que a sessão explica): nesse caso o modal já saiu da tela, porque a sessão encerrada leva ao login e a conta trocada volta ao início; a regra é mantida por ser a do `009`. **23** (sem o `reset()` ao desmontar): desmontar já solta o observador da mutação, e o `gcTime: 0` a remove; o `reset()` fica como defesa pedida pelo plano.
+
+## Implementation Clarifications
+
+Decisões de implementação, sem mudar escopo, API nem contrato. **Ainda não foram vistas pelo usuário:** foram tomadas durante o código e vão descritas no PR.
+
+- **Trava síncrona para "uma geração por vez" (2026-12-12):** o estado de "gerando" só muda na renderização seguinte, então dois envios no mesmo instante faziam duas chamadas (mutação 05 sobreviveu na 1ª tentativa). Uma `ref` trava o envio até a resposta ou a validação falhar.
+- **Tamanho e nota mínima são campos de texto com teclado numérico (2026-12-12):** um campo `number` devolve vazio para o que não entende, e a nota mínima vazia valeria o padrão em silêncio.
+- **`VaultFailure` ganhou `unprocessable` (2026-12-12)** para o 422, e a chamada do gerador mora em `vault-api.ts`, junto das demais do cofre.
+- **Pedir outra geração com parâmetro inválido também descarta a anterior (2026-12-12),** pela mesma razão da falha do servidor.
+- **`CheckboxField` novo em `components/ui/` (2026-12-12),** e `PasswordInput` passou a aceitar ações ao lado e um sinal para voltar a ocultar.
 
 ## Documentation Updates
 
 - `docs/capabilities/web-interface/README.md`: documentar a ferramenta de geração integrada, as limitações (nota sem reuso, contrato OpenAPI só com o `200`) e a emenda ao ADR-0007.
 - `docs/decisions/ADR-0007-web-client-secret-handling.md`: acrescentar a exceção do gerador (resposta com a senha só no estado do modal, `gcTime: 0` e `reset()`), com a data e a forma de aprovação.
-- `docs/guides/web-frontend-conventions.md`: seção "Segredos e dados sensíveis" cobre o gerador.
+- `docs/guides/web-frontend-conventions.md`: seção "Segredos e dados sensíveis" cobre o gerador; "Formulários" ganha a regra do formulário dentro de um diálogo e a do campo numérico.
 - `docs/guides/running-locally.md`: acrescentar ao roteiro "Verificando o cofre na interface web" a geração, o 422 e o aplicar/cancelar.
 - `README.md` (raiz): Current Scope passa a listar o gerador de senhas na interface web; Quick Start e Stack: constatação deliberada de que não mudam.
 - `docs/STATUS.md`: refletir o novo status.
