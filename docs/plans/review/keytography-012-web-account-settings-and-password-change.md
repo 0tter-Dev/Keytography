@@ -1,6 +1,6 @@
 ---
 id: keytography-012
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -16,8 +16,22 @@ decision_records:
   - docs/decisions/ADR-0006-backend-managed-sessions.md
   - docs/decisions/ADR-0007-web-client-secret-handling.md
   - docs/decisions/ADR-0008-authenticated-password-change.md
-validation: []
-documentation_updates: []
+validation:
+  - "dotnet build: 0 avisos, 0 erros"
+  - "dotnet test: 193 testes passando"
+  - "web/: npm test (496 testes), lint, format:check e build sem erros"
+  - "verificação manual contra a API local com banco descartável"
+documentation_updates:
+  - README.md
+  - docs/capabilities/authentication-and-users/README.md
+  - docs/capabilities/web-interface/README.md
+  - docs/decisions/ADR-0001-vault-encryption-and-recovery.md
+  - docs/decisions/ADR-0006-backend-managed-sessions.md
+  - docs/decisions/ADR-0008-authenticated-password-change.md
+  - docs/guides/running-locally.md
+  - docs/guides/web-frontend-conventions.md
+  - docs/reference/openapi.json
+  - docs/STATUS.md
 ---
 
 # Configurações de conta: perfil, troca de senha autenticada e sair de todos os dispositivos
@@ -126,23 +140,38 @@ Aprovadas pelo usuário em 2026-12-13, na revisão do plano:
 
 ## Verification Matrix
 
-| Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
+| Invariante ou critério | Teste | Prova de que o teste falha sem o comportamento (mutação aplicada) |
 | --- | --- | --- |
-| 1. Senha atual incorreta não altera nada | `400` em `currentPassword` e banco idêntico | mutação: gravar antes de verificar |
-| Senha errada não desconecta (web) | resposta `400` mostra o erro no campo e a sessão segue | mutação: responder `401` |
-| Senha nova curta ou igual à atual | `400` em `newPassword` e estado intacto | mutação: remover a validação |
-| 2. Atomicidade | falha injetada na gravação | mutação: gravar em transações separadas |
-| 3. DEK e cópia de recuperação | entradas antigas continuam decifráveis; cópia de recuperação idêntica; troca sem DEK em cache | mutação: gerar DEK nova; exigir DEK em cache |
-| 4. Só a sessão atual sobrevive | duas sessões: a atual responde, a outra recebe `401` no token e no refresh | mutação: não gravar o carimbo na sessão atual; não revogar as outras |
-| Links de redefinição invalidados | link emitido antes da troca é recusado | mutação: não marcar os links |
-| 5 e 6. Reset e trocas concorrentes | reset (ou outra troca) concluído entre a verificação e a gravação | mutação: gravar sem condição |
-| 7. Refresh simultâneo | troca concluída entre as leituras do refresh | mutação: voltar às duas consultas |
-| 8. Login concorrente | troca concluída durante o login: `401`, sem sessão válida | mutação: não tratar a falha de decifragem |
-| 9. Segredos | varredura de storage, cache de consultas e logs depois do envio | mutação: persistir o formulário; `gcTime` padrão |
-| 10. Resposta perdida (troca) | mensagem orienta; um único pedido | mutação: mensagem genérica de falha; repetir a chamada |
-| 10. Sair de todos sem confirmação | `401`, `5xx` e rede: aviso | mutação: tratar `401` como sucesso |
-| Duplo envio | dois envios antes do redesenho: um pedido | mutação: remover `useSingleFlight` |
-| Troca de conta em outra aba | formulário preenchido é descartado | mutação: manter os campos |
+| 1. Senha atual incorreta não altera nada | `PasswordChangeTests` (`400` em `currentPassword`, banco idêntico) | sem conferir a senha atual |
+| Senha errada não desconecta | API: `400`, nunca `401`; web: erro no campo, sessão segue, sem refresh | responder `401`; ignorar o erro de campo |
+| Senha nova curta, vazia ou igual à atual | `400` em `newPassword`; web avisa e não envia | sem checar o tamanho; aceitar igual (API e web) |
+| Confirmação (só web) | confirmação diferente não envia | sem comparar |
+| 2. Atomicidade | gatilho no SQLite derruba a gravação do histórico: `500` e nada muda | sem transação |
+| 3. DEK e cópia de recuperação | entradas antigas legíveis, cópia de recuperação idêntica, troca sem DEK em cache | gerar DEK nova; exigir DEK em cache |
+| 4. Só a sessão atual sobrevive | duas sessões: a atual responde, a outra recebe `401` no token e no refresh | sem carimbo novo na sessão atual; sem revogar as outras; revogar a atual também; sem esquecer as DEKs |
+| Histórico e links de redefinição | hash anterior gravado; link emitido antes é recusado | sem histórico; sem marcar os links |
+| 5 e 6. Reset e trocas concorrentes | reset, outra troca, logout ou outra sessão concluídos entre a verificação e a gravação | sem a condição do carimbo; sem a condição da sessão; corrida perdida sempre `409`; histórico do reset com o hash lido antes |
+| 7. Refresh simultâneo | troca concluída logo após a leitura do refresh | voltar às duas consultas |
+| 8. Login concorrente | troca concluída durante o login: `401`, sem sessão válida | não tratar a falha de decifragem |
+| 9. Segredos | depois do envio, varredura de storage, URL, console e caches | gravar a senha no `sessionStorage`; escrevê-la no console |
+| 10. Resposta perdida (troca) | rede, `500` e `504`: mensagem orienta; um único pedido | mensagem genérica; reenviar a chamada |
+| `401` que a sessão não explica | refresh sem resposta: a tela diz que nada foi feito | mensagem genérica |
+| 10. Sair de todos sem confirmação | `401`, `403`, `5xx` e rede: aviso, nunca "encerradas" | tratar `401` como sucesso; afirmar sucesso sempre |
+| Confirmação antes de sair de todos | sem confirmar, nenhuma chamada | chamar no primeiro botão |
+| Duplo envio (troca e sair de todos) | dois envios antes do redesenho: um pedido | remover `useSingleFlight` |
+| Troca de conta em outra aba | formulário preenchido é descartado | não voltar ao início na troca de conta |
+| Campos limpos no sucesso | os três vazios, sem sair da tela | não limpar |
+| Perfil | login, e-mail e perfil de acesso em português, sem edição | mostrar o valor cru da role |
+
+Sem prova por teste: a transação acrescentada ao `reset-password` (o hash do histórico é relido dentro dela). O teste cobre a releitura, mas não a janela entre a releitura e a gravação.
+
+## Implementation Clarifications
+
+- **Histórico no reset:** um reset que atravessava uma troca gravava no histórico o hash lido antes dela. O `reset-password` passou a reler o hash substituído dentro de uma transação. É a parte do fluxo de redefinição "necessária para as corridas".
+- **Motivo de revogação por carimbo:** uma sessão recusada só por carimbo divergente continua registrada como `PasswordReset`, mesmo que a causa seja uma troca. As sessões revogadas pela própria troca recebem `PasswordChange`.
+- **Sem mutação do TanStack Query:** o plano pedia mutação com `gcTime: 0`. A troca é uma chamada direta, como as telas de autenticação: não há cache para expirar.
+- **`5xx` conta como resposta incerta**, junto com a falta de resposta (um gateway pode desistir depois de a troca ter sido aplicada).
+- **Troca de conta em outra aba:** quem descarta o formulário é a volta ao início, que já existia desde o `017`.
 
 ## Documentation Updates
 
@@ -153,5 +182,8 @@ Aprovadas pelo usuário em 2026-12-13, na revisão do plano:
 - `docs/reference/openapi.json` e `web/src/api/schema.d.ts`: regenerar e comitar ([ADR-0004](../../decisions/ADR-0004-versioned-openapi-contract.md)).
 - `README.md` (raiz): Current Scope passa a listar a troca de senha autenticada e sair de todos os dispositivos na interface web; Quick Start e Stack: constatação deliberada de que não mudam.
 - `docs/STATUS.md`: refletir o novo status.
+- `docs/guides/web-frontend-conventions.md` (acrescentado na entrega): quando o retorno de `logoutAllSessions()` permite afirmar que as outras sessões caíram.
+- `docs/guides/running-locally.md` (acrescentado na entrega): roteiro de verificação manual das configurações de conta.
+- `docs/ROADMAP.md` e os links para este plano: caminho em `review/`.
 
 ## Outcome

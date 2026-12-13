@@ -6,7 +6,7 @@ A troca de senha por um usuário já autenticado precisa gerar uma nova cópia "
 
 Depois do ADR-0001, a DEK passou a ficar em cache **por sessão** ([ADR-0006](./ADR-0006-backend-managed-sessions.md), item 6) e a sessão passou a depender do carimbo de segurança do usuário (item 11). Isso também exige decidir o que acontece com as sessões na troca.
 
-Decisões confirmadas pelo usuário em 2026-12-13, na revisão do plano `keytography-012`. A implementação é desse plano e ainda está pendente.
+Decisões confirmadas pelo usuário em 2026-12-13, na revisão do plano `keytography-012`. A implementação é desse plano.
 
 ## Decision
 
@@ -37,4 +37,4 @@ A recuperação de senha (`POST /auth/reset-password`) continua como no ADR-0001
 - [docs/decisions/ADR-0001-vault-encryption-and-recovery.md](./ADR-0001-vault-encryption-and-recovery.md)
 - [docs/decisions/ADR-0006-backend-managed-sessions.md](./ADR-0006-backend-managed-sessions.md)
 - [docs/capabilities/authentication-and-users/README.md](../capabilities/authentication-and-users/README.md)
-- [docs/plans/README.md](../plans/README.md) (o plano `keytography-012` implementa esta decisão)
+- [docs/plans/README.md](../plans/README.md) (o plano `keytography-012` implementou esta decisão)

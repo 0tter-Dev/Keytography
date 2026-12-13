@@ -1,6 +1,6 @@
 # ADR-0001: Criptografia do cofre com chave dupla e recuperação de acesso
 
-> **Emenda ([ADR-0008](./ADR-0008-authenticated-password-change.md), 2026-12-13):** o fluxo abaixo que desfaz a DEK pela cópia de recuperação vale para a **recuperação** de senha. A **troca** autenticada (implementação pendente, `keytography-012`) obtém a DEK pela cópia do dono, com a senha atual.
+> **Emenda ([ADR-0008](./ADR-0008-authenticated-password-change.md), 2026-12-13):** o fluxo abaixo que desfaz a DEK pela cópia de recuperação vale para a **recuperação** de senha. A **troca** autenticada (`keytography-012`) obtém a DEK pela cópia do dono, com a senha atual.
 
 ## Context
 
