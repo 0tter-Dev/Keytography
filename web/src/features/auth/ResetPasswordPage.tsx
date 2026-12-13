@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { resetPassword, type AuthFailure } from './auth-api'
 import { resetPasswordSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -25,7 +26,7 @@ export function ResetPasswordPage() {
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordValues>({ resolver: zodResolver(schema) })
 
-  async function onSubmit({ token, newPassword }: ResetPasswordValues) {
+  const onSubmit = useSingleFlight(async ({ token, newPassword }: ResetPasswordValues) => {
     setFailure(null)
     const result = await resetPassword({ token, newPassword })
     if (!result.ok) {
@@ -34,7 +35,7 @@ export function ResetPasswordPage() {
     }
     toast.success(t('auth.resetPassword.success'))
     navigate('/login')
-  }
+  })
 
   return (
     <Card className="flex flex-col gap-4">

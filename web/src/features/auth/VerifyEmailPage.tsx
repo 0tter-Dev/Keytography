@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { verifyEmail, type AuthFailure } from './auth-api'
 import { verifyEmailSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -25,7 +26,7 @@ export function VerifyEmailPage() {
     formState: { errors, isSubmitting },
   } = useForm<VerifyEmailValues>({ resolver: zodResolver(schema) })
 
-  async function onSubmit(values: VerifyEmailValues) {
+  const onSubmit = useSingleFlight(async (values: VerifyEmailValues) => {
     setFailure(null)
     const result = await verifyEmail(values)
     if (!result.ok) {
@@ -34,7 +35,7 @@ export function VerifyEmailPage() {
     }
     toast.success(t('auth.verifyEmail.success'))
     navigate('/login')
-  }
+  })
 
   return (
     <Card className="flex flex-col gap-4">

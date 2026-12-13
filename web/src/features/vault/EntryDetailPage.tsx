@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { formatDateTime } from '@/lib/format-date'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { ConfirmMoveToTrashDialog } from './ConfirmMoveToTrashDialog'
 import { CopyButton } from './CopyButton'
 import { EntryHistory } from './EntryHistory'
@@ -32,6 +33,23 @@ function EntryDetail({ id }: { id: string }) {
   const [showHistory, setShowHistory] = useState(false)
   const [confirmingTrash, setConfirmingTrash] = useState(false)
 
+  const moveToTrash = useSingleFlight(async () => {
+    const startedIn = captureSessionContext()
+    try {
+      await softDelete.mutateAsync(id)
+      toast.success(t('vault.detail.deleted'))
+      navigate('/vault')
+    } catch (error) {
+      setConfirmingTrash(false)
+      // Um `unauthorized` que o cliente já explica (sessão encerrada, conta trocada) não ganha toast.
+      if (isUnexplainedUnauthorized(error, startedIn)) {
+        toast.warning(t('vault.errors.unauthorized'))
+      } else if (!(error instanceof VaultError && error.failure === 'unauthorized')) {
+        toast.error(t('vault.detail.deleteFailed'))
+      }
+    }
+  })
+
   if (entry.isPending) {
     return <VaultLoading rows={4} />
   }
@@ -55,26 +73,6 @@ function EntryDetail({ id }: { id: string }) {
     passwordScoreDetail,
   } = entry.data
   const fieldRows = Object.entries(additionalFields ?? {})
-
-  async function moveToTrash() {
-    if (softDelete.isPending) {
-      return
-    }
-    const startedIn = captureSessionContext()
-    try {
-      await softDelete.mutateAsync(id)
-      toast.success(t('vault.detail.deleted'))
-      navigate('/vault')
-    } catch (error) {
-      setConfirmingTrash(false)
-      // Um `unauthorized` que o cliente já explica (sessão encerrada, conta trocada) não ganha toast.
-      if (isUnexplainedUnauthorized(error, startedIn)) {
-        toast.warning(t('vault.errors.unauthorized'))
-      } else if (!(error instanceof VaultError && error.failure === 'unauthorized')) {
-        toast.error(t('vault.detail.deleteFailed'))
-      }
-    }
-  }
 
   return (
     <Card className="flex max-w-xl flex-col gap-4">

@@ -96,6 +96,7 @@ A preferência é persistida em `localStorage` (`keytography.appearance`); `inde
 - Toda chamada passa pelo cliente tipado (`api/client.ts`), gerado do contrato [`docs/reference/openapi.json`](../reference/openapi.json). Não escreva `fetch` manual nem tipos de DTO à mão.
 - **Mudou um endpoint, DTO ou metadado de resposta na API? Regenerar e commitar o contrato e os tipos na mesma entrega é obrigatório** (procedimento em [docs/reference/README.md](../reference/README.md); decisão em [ADR-0004](../decisions/ADR-0004-versioned-openapi-contract.md)). O teste do backend e o CI do frontend falham se `docs/reference/openapi.json` ou `schema.d.ts` ficarem desatualizados — e um plano que toque a API deve listar o contrato em `Documentation Updates`.
 - Leitura de dados via TanStack Query (cache, loading e erro tratados de forma uniforme).
+- **Todo envio disparado pela pessoa passa por `useSingleFlight`** (`lib/use-single-flight.ts`): formulários, confirmações e botões que gravam ou encerram sessão. Desabilitar o botão e olhar `isPending` não bastam, porque esse estado só muda na renderização seguinte e dois disparos podem chegar antes dela. Teste com os dois cliques dentro do mesmo `act` (`fireEvent`, não `userEvent.dblClick`, que renderiza entre um e outro).
 
 ## Formulários
 

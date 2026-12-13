@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { forgotPassword, type AuthFailure } from './auth-api'
 import { forgotPasswordSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -25,7 +26,7 @@ export function ForgotPasswordPage() {
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordValues>({ resolver: zodResolver(schema) })
 
-  async function onSubmit(values: ForgotPasswordValues) {
+  const onSubmit = useSingleFlight(async (values: ForgotPasswordValues) => {
     setFailure(null)
     setSent(false)
     const result = await forgotPassword(values)
@@ -34,7 +35,7 @@ export function ForgotPasswordPage() {
       return
     }
     setSent(true)
-  }
+  })
 
   return (
     <Card className="flex flex-col gap-4">

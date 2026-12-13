@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { register as registerUser, type AuthFailure } from './auth-api'
 import { registerSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -25,7 +26,7 @@ export function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({ resolver: zodResolver(schema) })
 
-  async function onSubmit({ login, email, password }: RegisterValues) {
+  const onSubmit = useSingleFlight(async ({ login, email, password }: RegisterValues) => {
     setFailure(null)
     const result = await registerUser({ login, email, password })
     if (!result.ok) {
@@ -34,7 +35,7 @@ export function RegisterPage() {
     }
     toast.success(t('auth.register.success'))
     navigate('/verify-email')
-  }
+  })
 
   return (
     <Card className="flex flex-col gap-4">

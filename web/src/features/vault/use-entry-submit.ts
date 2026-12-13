@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { useSingleFlight } from '@/lib/use-single-flight'
 import { VaultError, type EntryInput, type VaultFailure } from './vault-api'
 import { captureSessionContext, isUnexplainedUnauthorized } from './vault-feedback'
 import { toEntryInput, type EntryFormValues } from './vault-schemas'
 
-type Save = { mutateAsync: (input: EntryInput) => Promise<{ id: string }>; isPending: boolean }
+type Save = { mutateAsync: (input: EntryInput) => Promise<{ id: string }> }
 
 /**
  * Envio do formulário de entrada (criar ou editar): um envio por vez, falha mantida na tela (os
@@ -18,10 +19,7 @@ export function useEntrySubmit(save: Save) {
   const [failure, setFailure] = useState<VaultFailure | null>(null)
   const [titleError, setTitleError] = useState<string | undefined>()
 
-  async function submit(values: EntryFormValues) {
-    if (save.isPending) {
-      return
-    }
+  const submit = useSingleFlight(async (values: EntryFormValues) => {
     setFailure(null)
     setTitleError(undefined)
     const startedIn = captureSessionContext()
@@ -39,7 +37,7 @@ export function useEntrySubmit(save: Save) {
           : cause.failure,
       )
     }
-  }
+  })
 
   return { submit, failure, titleError }
 }
