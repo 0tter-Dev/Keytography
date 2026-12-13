@@ -242,20 +242,21 @@ export async function restoreSession(): Promise<RenewResult | null> {
 
 /**
  * Encerra a sessão pela API (com tempo limite) e então limpa o estado local, mesmo se a API não
- * responde (resultado `unreachable`: rede, tempo esgotado, 403 de origem, 5xx). Um 401 significa
- * que a sessão já não existe no servidor (por exemplo, encerrada em outra aba): conta como
- * `server`, sem alarme. Um refresh em voo não pode reabrir a sessão que está sendo encerrada.
+ * responde. `confirmed` diz qual resposta do servidor garante que o pedido valeu; qualquer outra
+ * (rede, tempo esgotado, 403 de origem, 5xx) devolve `unreachable`. Um refresh em voo não pode
+ * reabrir a sessão que está sendo encerrada.
  */
 async function endSessionVia(
   call: (signal: AbortSignal) => Promise<{ response: Response }>,
+  confirmed: (response: Response) => boolean,
 ): Promise<'server' | 'unreachable'> {
   let result: 'server' | 'unreachable' = 'server'
   useSessionStore.setState((state) => ({ epoch: state.epoch + 1 }))
   try {
     const { response } = await withTimeout(call)
-    // 401 do servidor: a sessão já não existe lá (ex.: encerrada em outra aba). Já uma chamada
-    // recusada localmente (conta por conferir/trocada) NÃO chegou ao servidor: nada foi encerrado.
-    if (isRefusedLocally(response) || (!response.ok && response.status !== 401)) {
+    // Uma chamada recusada localmente (conta por conferir/trocada) NÃO chegou ao servidor: nada
+    // foi encerrado, qualquer que seja o status.
+    if (isRefusedLocally(response) || !confirmed(response)) {
       result = 'unreachable'
     }
   } catch {
@@ -265,18 +266,27 @@ async function endSessionVia(
   return result
 }
 
-/** Logout real: a API revoga a sessão e remove a DEK dela; depois o estado local é limpo. */
+/**
+ * Logout real: a API revoga a sessão e remove a DEK dela; depois o estado local é limpo. Um 401
+ * do servidor significa que a sessão já não existe lá (ex.: encerrada em outra aba): sem alarme.
+ */
 export function logoutSession(): Promise<'server' | 'unreachable'> {
-  return endSessionVia((signal) => api.POST('/auth/logout', { credentials: 'include', signal }))
+  return endSessionVia(
+    (signal) => api.POST('/auth/logout', { credentials: 'include', signal }),
+    (response) => response.ok || response.status === 401,
+  )
 }
 
 /**
  * "Sair de todos os dispositivos": a API revoga todas as sessões do usuário (e apaga o cookie, por
- * isso `credentials: 'include'`); depois o estado local é limpo. A tela que usa isto é do
- * `keytography-012`.
+ * isso `credentials: 'include'`); depois o estado local é limpo. Só um 204 confirma: um 401 diz
+ * apenas que ESTA sessão não vale mais, e as outras podem continuar abertas.
  */
 export function logoutAllSessions(): Promise<'server' | 'unreachable'> {
-  return endSessionVia((signal) => api.POST('/auth/logout-all', { credentials: 'include', signal }))
+  return endSessionVia(
+    (signal) => api.POST('/auth/logout-all', { credentials: 'include', signal }),
+    (response) => response.status === 204,
+  )
 }
 
 /**

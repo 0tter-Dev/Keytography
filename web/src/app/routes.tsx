@@ -7,6 +7,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
+import { SettingsPage } from '@/features/account/SettingsPage'
 import { HealthPage } from '@/features/health/HealthPage'
 import { EditEntryPage } from '@/features/vault/EditEntryPage'
 import { EntryDetailPage } from '@/features/vault/EntryDetailPage'
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { index: true, element: <HealthPage /> },
+          { path: 'settings', element: <SettingsPage /> },
           { path: 'vault', element: <VaultListPage /> },
           { path: 'vault/new', element: <NewEntryPage /> },
           { path: 'vault/trash', element: <TrashPage /> },
