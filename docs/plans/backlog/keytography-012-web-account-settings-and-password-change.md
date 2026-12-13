@@ -13,106 +13,143 @@ authorized_capabilities:
   - docs/capabilities/authentication-and-users/README.md
 decision_records:
   - docs/decisions/ADR-0001-vault-encryption-and-recovery.md
-  - docs/decisions/ADR-0002-dek-session-cache.md
+  - docs/decisions/ADR-0006-backend-managed-sessions.md
+  - docs/decisions/ADR-0007-web-client-secret-handling.md
+  - docs/decisions/ADR-0008-authenticated-password-change.md
 validation: []
 documentation_updates: []
 ---
 
-# Configurações de conta: preferências de interface + troca de senha autenticada
+# Configurações de conta: perfil, troca de senha autenticada e sair de todos os dispositivos
 
 ## Objective
 
-Implementar a tela de configurações de conta com o que já está pronto para esta fase (preferência de densidade de exibição, tema/cor de destaque, avatar gerado, perfil somente-leitura), mais um pequeno endpoint novo de troca de senha autenticada — reaproveitando o mecanismo de re-cifragem da DEK já estabelecido, sem nenhuma decisão de criptografia nova.
+Entregar a tela de configurações de conta com o que envolve segurança: perfil somente-leitura, troca de senha por quem está logado (endpoint novo) e "Sair de todos os dispositivos". As preferências de aparência (tema, cor, avatar e densidade) ficam no [keytography-018](./keytography-018-web-appearance-preferences.md).
 
 ## Context
 
-A tela completa de configurações de conta (nome de exibição editável, upload de imagem real) foi discutida e deliberadamente adiada para evitar mudanças grandes de backend nesta fase — ficam registradas como evolução futura em `docs/capabilities/web-interface/README.md`. A troca de senha autenticada foi avaliada como pequena o suficiente para entrar nesta mesma entrega: reaproveita exatamente o mecanismo de `POST /auth/reset-password` (`keytography-004`, `ADR-0001`), mas usando a DEK já em cache da sessão (`ADR-0002`) em vez da chave de recuperação, já que o usuário está autenticado e não precisa do fluxo de token por e-mail.
+A API só permite trocar a senha pelo fluxo de "esqueci minha senha" (`keytography-004`), que usa a chave de recuperação do sistema. Quem está logado informa a senha atual, e por isso a DEK pode ser obtida pela cópia do dono, como no login ([ADR-0008](../../decisions/ADR-0008-authenticated-password-change.md)).
+
+O plano foi escrito antes do `keytography-016` e revisado em 2026-12-13 contra o código atual: sessões no banco, DEK em cache por sessão e carimbo de segurança ([ADR-0006](../../decisions/ADR-0006-backend-managed-sessions.md)). A revisão também separou as preferências de aparência no `018`, para o PR sensível ficar pequeno e auditável.
+
+`POST /auth/logout-all` existe desde o `016`, e o cliente web já tem a função que o chama desde o `017`; falta a tela.
+
+Nome de exibição editável e upload de imagem real seguem adiados como evolução futura.
 
 ## Scope
 
 **Backend (`authentication-and-users`):**
-- `POST /auth/change-password`, autenticado, recebendo senha atual + nova senha.
-- Verifica a senha atual (`PasswordHasher.Verify`) antes de qualquer mudança.
-- Usa a DEK já decifrada em cache de sessão (`IDekCache`, populada no login) para re-cifrar a cópia "do dono" com a chave derivada da nova senha — a DEK em si não muda, e a entrada em cache continua válida (não precisa de novo login). Se a DEK não estiver em cache (sessão expirada), retorna 401 em vez de prosseguir.
-- Registra o hash da senha anterior em `UserPasswordHistory` (mesmo padrão de `keytography-004`).
-- Atualiza o hash da senha do usuário.
+
+- `POST /auth/change-password`, autenticado, recebendo senha atual e senha nova; responde `204`.
+- Erros de entrada são `400` (`ValidationProblem`) no campo correspondente: senha atual incorreta (`currentPassword`), senha nova com menos de 8 caracteres ou igual à atual (`newPassword`). **Nunca `401` para senha errada** (o cliente trata `401` como sessão inválida, renova, repete a chamada e desconecta o usuário).
+- Obtém a DEK pela cópia do dono com a senha atual (não usa a chave de recuperação nem exige DEK em cache) e grava, em uma única transação: nova cópia do dono, hash novo, hash anterior em `UserPasswordHistory`, `SecurityStamp` novo, o mesmo carimbo na sessão atual, revogação das outras sessões (motivo novo `PasswordChange`) e invalidação dos links de redefinição ainda não usados.
+- As DEKs das sessões revogadas saem do cache depois da gravação; a da sessão atual permanece.
+- A gravação é **condicional** ao carimbo lido antes da verificação da senha e à sessão atual ainda válida: perdida a disputa, nada é gravado e a resposta é `401` se a sessão foi revogada, ou `409` se não foi.
+- **Corrida no refresh:** `RefreshAsync` lê a sessão e o usuário em duas consultas; uma troca entre elas revogaria a sessão atual. Passar a ler os dois de forma consistente.
+- **Corrida no login:** um login que confere a senha antiga e lê a chave já trocada falha ao decifrar e responde `500` (vale também para o reset). Passar a responder `401`.
+- Não há migração de banco (o motivo de revogação é gravado como texto).
 
 **Frontend (`web-interface`):**
-- Tela de configurações de conta com:
-  - Perfil somente-leitura (Login, E-mail, Role) a partir de `GET /auth/me`.
-  - Formulário de troca de senha (senha atual + nova senha), consumindo o endpoint novo.
-  - Avatar gerado a partir das iniciais do `Login`, com uma cor de fundo escolhida pelo usuário entre as 9 cores de destaque já definidas em `keytography-007` (sem upload de imagem; persistido em `localStorage`).
-  - Preferência de densidade de exibição da listagem de cofre (Tabela/Lista/Cards/Blocos), persistida em `localStorage` e aplicada à listagem de `keytography-009`.
-  - Seletor de tema (5 opções) e cor de destaque (9 opções), usando a infraestrutura já construída em `keytography-007` — esta é a superfície de UI que faltava.
+
+- Rota `/settings` protegida, com o item de navegação (hoje desabilitado) ativado.
+- Perfil somente-leitura (login, e-mail e perfil de acesso) a partir de `GET /auth/me`.
+- Formulário de troca de senha: senha atual, senha nova e confirmação, com `autocomplete="current-password"`/`"new-password"`, envio único (`useSingleFlight`), mutação com `gcTime: 0` e campos limpos depois do sucesso. O sucesso informa que as outras sessões foram encerradas.
+- Sem resposta do servidor, a mensagem diz que a senha **pode** ter sido alterada e orienta a sair e entrar com a nova antes de tentar de novo.
+- "Sair de todos os dispositivos", com confirmação. Só um `204` conta como confirmado: em qualquer outro caso (inclusive `401`), o logout local acontece e um aviso diz que as outras sessões **podem não ter sido encerradas** (`logoutAllSessions` hoje trata `401` como sucesso, o que só vale para o logout da própria sessão).
 
 ## Out Of Scope
 
-- Nome de exibição editável e upload de imagem real — evolução futura documentada, exige mudança de schema/armazenamento maior.
-- Cor de destaque customizada (seletor livre) — evolução futura documentada.
-- Qualquer alteração no esquema de DEK/criptografia além de reaproveitar o mecanismo já existente.
+- Tema, cor de destaque, avatar e densidade de exibição ([keytography-018](./keytography-018-web-appearance-preferences.md)); o painel provisório de aparência continua até lá.
+- Nome de exibição editável, upload de imagem real e mudança de e-mail.
+- Limite de tentativas (rate limiting), aviso por e-mail e rotação do refresh token na troca.
+- Mudanças no fluxo de redefinição além do necessário para as corridas (por exemplo, o reset continua sem invalidar outros links pendentes e sem comparar a senha com o histórico).
+- Qualquer mudança no esquema de criptografia além do que o ADR-0008 registra.
 
 ## Approval
 
 ## Acceptance Criteria
 
-- Trocar a senha estando logado, informando a senha atual correta e uma nova senha válida, funciona sem exigir logout/login novamente — a sessão continua válida e o cofre continua acessível normalmente após a troca.
-- Trocar a senha informando a senha atual incorreta falha com uma mensagem clara, sem alterar nada.
-- Após a troca, a senha antiga para de funcionar em um login subsequente, e existe um registro de histórico com o hash anterior (mesmo padrão de `keytography-004`).
-- Mudar a preferência de densidade de exibição altera imediatamente a visualização da listagem de cofre (`keytography-009`) e persiste após recarregar a página.
-- Mudar o tema ou a cor de destaque na tela de configurações reflete imediatamente em toda a aplicação, não só na própria tela.
-- O avatar gerado muda de cor ao selecionar uma cor diferente, e persiste após recarregar a página.
-- `docs/reference/openapi.json` e `web/src/api/schema.d.ts` descrevem `POST /auth/change-password` e estão regenerados e comitados (o teste de drift do backend e o job `web` do CI passam).
-- O job `build` do CI (backend e frontend) permanece verde.
+- Com a senha atual correta e uma nova válida, a troca funciona sem novo login: a sessão atual continua, e o cofre que estava acessível continua acessível.
+- Senha atual incorreta, nova curta ou igual à atual mostram mensagem no campo, sem alterar nada e sem desconectar.
+- Depois da troca, a senha antiga não faz login e a nova faz; existe o registro no histórico; as outras sessões caem na chamada seguinte; um link de redefinição emitido antes não funciona.
+- A troca funciona depois de um reinício do servidor (sem DEK em cache).
+- "Sair de todos os dispositivos" encerra todas as sessões depois de confirmação e, sem confirmação do servidor, avisa que as outras podem continuar abertas.
+- O perfil mostra login, e-mail e perfil de acesso, sem edição.
+- `docs/reference/openapi.json` e `web/src/api/schema.d.ts` descrevem `POST /auth/change-password` e estão regenerados e comitados.
+- O `README.md` da raiz reflete o que a interface passa a oferecer.
+- O CI (backend e frontend) permanece verde.
 
 ## Validation
 
-- `dotnet test` cobrindo o endpoint novo: troca bem-sucedida (incluindo preservação do acesso ao cofre), senha atual incorreta, sessão sem DEK em cache.
-- Testes de componente (frontend) cobrindo o formulário de troca de senha e os seletores de preferência.
-- Verificação manual completa: trocar senha, mudar densidade, mudar tema/cor, confirmar persistência após reload.
+- `dotnet test` cobrindo o endpoint, a transação, as sessões e as corridas da matriz abaixo.
+- `npm test`, `lint` e `build` em `web/`.
+- Verificação manual contra a API local com banco descartável: duas sessões em navegadores diferentes, troca de senha, login com a antiga e com a nova, troca depois de reiniciar o servidor, e sair de todos os dispositivos (inclusive com a API parada).
 - CI permanece verde.
 
 ## Invariants And Failure Modes
 
-*Rascunho para o portão de design (plano sensível: autenticação e criptografia). **Requer revisão do `Scope` antes da ativação**: o plano foi escrito antes do `keytography-016`, e a DEK agora fica em cache **por sessão** (ADR-0006 item 6) e existe o `SecurityStamp` (item 11).*
+*Plano sensível (autenticação, armazenamento de senhas e criptografia): esta seção passa pelo portão de design antes da ativação.*
 
 Invariantes (devem valer sempre):
 
-- **A senha atual é verificada antes de qualquer mudança**; senha incorreta não altera nada.
-- **Atomicidade:** nova cópia cifrada da DEK (chave derivada da nova senha), novo hash, registro em `UserPasswordHistory` e novo `SecurityStamp` entram na **mesma transação**; falha no meio não deixa o usuário sem acesso ao cofre.
-- **A DEK em si não muda** (sem decisão nova de criptografia, ADR-0001).
-- **Sessões:** o `SecurityStamp` novo invalida as **outras** sessões do usuário (e as DEKs delas saem do cache); a sessão corrente continua válida e com DEK. *A decidir na aprovação:* revogar as demais sessões (padrão proposto) ou não.
-- **Sem corrida com login/reset:** um login concorrente com a senha antiga (carimbo lido antes) não vira sessão válida (mesmo mecanismo do reset, ADR-0006 item 11); troca e reset concorrentes terminam em um estado único, sem mistura.
-- **Segredos nunca em log/URL/storage:** senha atual e nova só no corpo da requisição; campos limpos depois do envio.
+1. **Nada muda sem a senha atual correta**, verificada antes de qualquer gravação.
+2. **Atomicidade:** cópia do dono, hash, histórico, carimbo (do usuário e da sessão atual), revogação das outras sessões e invalidação dos links entram juntos ou nada entra. O usuário nunca fica com um hash e uma cópia do dono de senhas diferentes.
+3. **A DEK não muda** e a cópia de recuperação não é tocada; a chave de recuperação não é usada.
+4. **Sessões:** depois da troca, só a sessão que a fez continua válida; as outras são recusadas na hora e suas DEKs saem da memória. A chave de vault decifrada na troca é zerada ao fim da operação e não é posta no cache.
+5. **Um reset de senha nunca é desfeito nem recusado por causa de uma troca**, mesmo concorrentes.
+6. **Trocas concorrentes** produzem um único vencedor; o outro pedido não grava nada.
+7. **A sessão que troca a senha não é derrubada** por um refresh simultâneo.
+8. **Login concorrente com a senha antiga** não vira sessão válida (ADR-0006, item 11) e não responde `500`.
+9. **Senhas só no corpo da requisição:** nunca em log, URL, storage, cache de consultas ou mensagem de erro.
+10. **A interface não afirma o que não sabe:** sem resposta, não diz que a troca falhou nem que as outras sessões foram encerradas.
 
 Modos de falha:
 
-- **Resposta perdida depois de a troca ser aplicada:** o usuário vê erro, mas a senha mudou; a UI orienta a tentar entrar com a nova senha e não repete a chamada automaticamente.
-- **Sessão sem DEK em cache (reinício do servidor):** 401, sem prosseguir.
-- **Tentativas de adivinhar a senha atual por uma sessão autenticada:** sem rate limiting no backend (ver limitações).
-- **Troca de conta em outra aba durante o formulário:** a chamada é recusada pelo cliente (`017`) e o formulário não reenvia.
+- **Resposta perdida** depois de aplicada: a UI orienta (item 10); o cliente não repete a chamada por conta própria (só depois de um `401`, quando ela não foi processada, ADR-0007 item 8).
+- **Reinício do servidor:** a troca funciona; o cofre continua exigindo novo login, como antes.
+- **Duplo envio:** um único pedido sai.
+- **Falha parcial** (erro no meio da gravação): nada é aplicado e as DEKs não saem do cache.
+- **Troca de conta em outra aba** com o formulário preenchido: a chamada é recusada pelo cliente (`017`), nada é reenviado e os campos são descartados.
+- **Entrada hostil:** senha muito longa, vazia ou com caracteres fora do ASCII é tratada como texto, com o mesmo resultado no login posterior.
+- **Estado inconsistente** (usuário sem cópia do dono, ou decifragem que falha): a troca falha sem gravar nada.
+- **Adivinhação da senha atual** com um token roubado: não há limite de tentativas (limitação aceita).
 
 ## Known Limitations
 
-- Sem limite de tentativas de senha atual incorreta (rate limiting fora de escopo, ADR-0006).
-- Preferências de interface em `localStorage` são por navegador, não por conta.
+Aprovadas pelo usuário em 2026-12-13, na revisão do plano:
+
+- Sem limite de tentativas de senha atual incorreta: quem tiver um access token válido pode tentar adivinhá-la enquanto a sessão valer.
+- A troca não rotaciona o refresh token da sessão atual.
+- Nenhum e-mail avisa que a senha mudou.
 
 ## Verification Matrix
 
 | Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
 | --- | --- | --- |
-| Senha atual incorreta não altera nada | `dotnet test`: 401/422 e estado intacto | mutação: gravar antes de verificar |
-| Troca atômica | teste com falha injetada entre as gravações | mutação: gravar em transações separadas |
-| Outras sessões invalidadas, corrente mantida | teste de integração com duas sessões | mutação: não renovar o carimbo / invalidar a corrente |
-| Login concorrente com a senha antiga não cria sessão | teste de corrida (padrão do `016`) | mutação: ler o carimbo depois da senha |
-| Sem DEK em cache → 401 | `dotnet test` | mutação: prosseguir sem DEK |
-| Resposta perdida não reenvia | teste do cliente | mutação: repetir a chamada |
+| 1. Senha atual incorreta não altera nada | `400` em `currentPassword` e banco idêntico | mutação: gravar antes de verificar |
+| Senha errada não desconecta (web) | resposta `400` mostra o erro no campo e a sessão segue | mutação: responder `401` |
+| Senha nova curta ou igual à atual | `400` em `newPassword` e estado intacto | mutação: remover a validação |
+| 2. Atomicidade | falha injetada na gravação | mutação: gravar em transações separadas |
+| 3. DEK e cópia de recuperação | entradas antigas continuam decifráveis; cópia de recuperação idêntica; troca sem DEK em cache | mutação: gerar DEK nova; exigir DEK em cache |
+| 4. Só a sessão atual sobrevive | duas sessões: a atual responde, a outra recebe `401` no token e no refresh | mutação: não gravar o carimbo na sessão atual; não revogar as outras |
+| Links de redefinição invalidados | link emitido antes da troca é recusado | mutação: não marcar os links |
+| 5 e 6. Reset e trocas concorrentes | reset (ou outra troca) concluído entre a verificação e a gravação | mutação: gravar sem condição |
+| 7. Refresh simultâneo | troca concluída entre as leituras do refresh | mutação: voltar às duas consultas |
+| 8. Login concorrente | troca concluída durante o login: `401`, sem sessão válida | mutação: não tratar a falha de decifragem |
+| 9. Segredos | varredura de storage, cache de consultas e logs depois do envio | mutação: persistir o formulário; `gcTime` padrão |
+| 10. Resposta perdida (troca) | mensagem orienta; um único pedido | mutação: mensagem genérica de falha; repetir a chamada |
+| 10. Sair de todos sem confirmação | `401`, `5xx` e rede: aviso | mutação: tratar `401` como sucesso |
+| Duplo envio | dois envios antes do redesenho: um pedido | mutação: remover `useSingleFlight` |
+| Troca de conta em outra aba | formulário preenchido é descartado | mutação: manter os campos |
 
 ## Documentation Updates
 
-- `docs/capabilities/authentication-and-users/README.md`: documentar o novo endpoint `POST /auth/change-password` e seu uso da DEK em cache (sem novo ADR — reaproveita `ADR-0001`/`ADR-0002` sem decisão nova).
-- `docs/reference/openapi.json` e `web/src/api/schema.d.ts`: regenerar e comitar na mesma entrega, pois `POST /auth/change-password` altera o contrato da API (obrigação do [ADR-0004](../../decisions/ADR-0004-versioned-openapi-contract.md); o critério de aceite correspondente deve constar do plano).
-- `docs/capabilities/web-interface/README.md`: documentar a tela de configurações, o esquema de avatar gerado, e mover nome de exibição/upload de imagem/cor customizada para a seção de evolução futura (se ainda não estiverem lá).
-- `README.md` (raiz): Current Scope passa a listar as configurações de conta e a troca de senha autenticada na interface web; Quick Start e Stack: constatação deliberada de que não mudam.
+- `docs/capabilities/authentication-and-users/README.md`: o endpoint novo, o efeito sobre sessões e links, e as limitações.
+- `docs/capabilities/web-interface/README.md`: a tela de configurações (perfil, troca de senha, sair de todos os dispositivos).
+- `docs/decisions/ADR-0008-authenticated-password-change.md` e a emenda no topo do `ADR-0001`: trocar "implementação pendente" pelo que foi entregue.
+- `docs/decisions/ADR-0006-backend-managed-sessions.md`: acrescentar o motivo de revogação `PasswordChange`.
+- `docs/reference/openapi.json` e `web/src/api/schema.d.ts`: regenerar e comitar ([ADR-0004](../../decisions/ADR-0004-versioned-openapi-contract.md)).
+- `README.md` (raiz): Current Scope passa a listar a troca de senha autenticada e sair de todos os dispositivos na interface web; Quick Start e Stack: constatação deliberada de que não mudam.
 - `docs/STATUS.md`: refletir o novo status.
 
 ## Outcome

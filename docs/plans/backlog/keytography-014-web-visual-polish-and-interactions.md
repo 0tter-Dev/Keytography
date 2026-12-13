@@ -7,7 +7,7 @@ expected_version_impact: minor
 actual_version_impact: pending
 priority: medium
 sequence: 14
-depends_on: [keytography-010, keytography-011, keytography-012, keytography-013]
+depends_on: [keytography-010, keytography-011, keytography-012, keytography-013, keytography-018]
 authorized_capabilities:
   - docs/capabilities/web-interface/README.md
 decision_records: []
@@ -19,7 +19,7 @@ documentation_updates: []
 
 ## Objective
 
-Consolidar a interface web construída em `keytography-007` a `013` com uma passada final de identidade visual, animações/microinterações, atalhos de teclado, e QA de responsividade — fechando o ciclo desta fase antes de a interface ser considerada pronta para consolidação.
+Consolidar a interface web construída em `keytography-007` a `013` e `018` com uma passada final de identidade visual, animações/microinterações, atalhos de teclado, e QA de responsividade — fechando o ciclo desta fase antes de a interface ser considerada pronta para consolidação.
 
 ## Context
 
@@ -32,7 +32,7 @@ Cada plano anterior já entrega estilo básico (nada fica sem estilo por padrão
 - Atalhos de teclado adicionais: `/` foca a busca, `n` cria nova entrada (quando aplicável ao contexto da tela).
 - Microinterações e transições (Framer Motion) em modais, toasts, e troca de tela; animações de entrada/saída/reordenação em listas (`@formkit/auto-animate`).
 - Toasts (`sonner`) para feedback de ações assíncronas (salvar, excluir, copiar, erro) em todas as telas que ainda não os usam de forma consistente.
-- QA de responsividade em breakpoints mobile/tablet/desktop para todas as telas de `keytography-008` a `013`.
+- QA de responsividade em breakpoints mobile/tablet/desktop para todas as telas de `keytography-008` a `013` e `018`.
 - Revisão de acessibilidade básica: navegação por teclado em todos os fluxos principais, contraste de texto nos 5 temas × 9 cores de destaque (validação amostral, não exaustiva).
 - Contraste da barra do indicador de força (`keytography-010`) contra a trilha `muted` nos temas claros: as faixas média (`bg-warning`) e forte (`bg-success`) ficam abaixo de 3:1 no tema claro (1,49 e 1,97) e no claro de alto contraste (1,63 e 2,16), medido na revisão do `010`; ajustar os tokens ou a trilha até 3:1 (WCAG 1.4.11) e cobrir com a guarda automática de contraste (`contrast.test.ts`).
 
@@ -47,7 +47,7 @@ Cada plano anterior já entrega estilo básico (nada fica sem estilo por padrão
 
 - Abrir a command palette (Cmd/Ctrl+K) e buscar por título/login de uma entrada existente a encontra e permite navegar até ela.
 - Todas as ações assíncronas principais (salvar, excluir, copiar, gerar senha, trocar senha) mostram um toast de sucesso ou erro.
-- Todas as telas de `keytography-008` a `013` são utilizáveis sem quebra de layout em larguras mobile (ex.: 375px), tablet (ex.: 768px) e desktop (ex.: 1280px+).
+- Todas as telas de `keytography-008` a `013` e `018` são utilizáveis sem quebra de layout em larguras mobile (ex.: 375px), tablet (ex.: 768px) e desktop (ex.: 1280px+).
 - Navegação completa de um fluxo principal (ex.: criar uma entrada de cofre) é possível só com teclado, sem mouse.
 - Uma amostra de combinações tema×cor de destaque (incluindo os dois modos de alto contraste) mantém o texto legível sobre os elementos de destaque.
 
