@@ -156,19 +156,23 @@ public class SessionService
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var now = _time.GetUtcNow();
-            var session = await _db.UserSessions.AsNoTracking().FirstOrDefaultAsync(
-                s => s.RefreshTokenHash == hash || s.PreviousRefreshTokenHash == hash, cancellationToken);
 
-            if (session is null || !session.IsActive(now))
+            // Sessao e usuario saem da MESMA consulta: lidos em separado, uma troca de senha concluida
+            // entre as duas leituras mostraria o carimbo novo do usuario contra o antigo da sessao e
+            // derrubaria justamente a sessao que trocou a senha (ADR-0008).
+            var found = await (
+                from s in _db.UserSessions.AsNoTracking()
+                join u in _db.Users.AsNoTracking() on s.UserId equals u.Id
+                where s.RefreshTokenHash == hash || s.PreviousRefreshTokenHash == hash
+                select new { Session = s, User = u })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (found is null || !found.Session.IsActive(now) || !found.User.EmailVerified)
             {
                 return new RefreshResult(RefreshOutcome.Invalid);
             }
 
-            var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == session.UserId, cancellationToken);
-            if (user is null || !user.EmailVerified)
-            {
-                return new RefreshResult(RefreshOutcome.Invalid);
-            }
+            var (session, user) = (found.Session, found.User);
 
             // Credenciais mudaram desde o login (troca de senha): a sessao e encerrada de vez, com a DEK.
             if (user.SecurityStamp != session.SecurityStamp)
@@ -295,14 +299,16 @@ public class SessionService
 
     /// <summary>
     /// Marca como revogadas, no contexto atual e SEM salvar, todas as sessoes ainda nao
-    /// revogadas do usuario. Permite revogar na mesma transacao de outra mudanca (troca de
-    /// senha); depois do <c>SaveChanges</c> o chamador remove as DEKs com <see cref="ForgetDeks"/>.
+    /// revogadas do usuario (menos <paramref name="keptSessionId"/>, se informada). Permite revogar
+    /// na mesma transacao de outra mudanca (troca ou reset de senha); depois de gravar, o chamador
+    /// remove as DEKs com <see cref="ForgetDeks"/>.
     /// </summary>
-    public async Task<IReadOnlyList<Guid>> MarkAllRevokedAsync(Guid userId, SessionRevocationReason reason, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> MarkAllRevokedAsync(
+        Guid userId, SessionRevocationReason reason, CancellationToken cancellationToken, Guid? keptSessionId = null)
     {
         var now = _time.GetUtcNow();
         var sessions = await _db.UserSessions
-            .Where(s => s.UserId == userId && s.RevokedAt == null)
+            .Where(s => s.UserId == userId && s.RevokedAt == null && s.Id != keptSessionId)
             .ToListAsync(cancellationToken);
 
         foreach (var session in sessions)

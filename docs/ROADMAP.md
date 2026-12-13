@@ -10,7 +10,7 @@ Decidido em 2026-10-01/02: React + TypeScript + Vite (ver [PROJECT-ARCHITECTURE.
 
 | Priority | Item | Notes |
 | --- | --- | --- |
-| medium | Configurações de conta, troca de senha autenticada e sair de todos os dispositivos | [keytography-012](./plans/backlog/keytography-012-web-account-settings-and-password-change.md) — depende de keytography-009 |
+| medium | Configurações de conta, troca de senha autenticada e sair de todos os dispositivos | [keytography-012](./plans/active/keytography-012-web-account-settings-and-password-change.md) — depende de keytography-009 |
 | medium | Preferências de aparência (tema, cor, avatar, densidade da lista) | [keytography-018](./plans/backlog/keytography-018-web-appearance-preferences.md) — depende de keytography-009, keytography-012 |
 | medium | UI de supervisão do Admin (mínima) | [keytography-013](./plans/backlog/keytography-013-web-admin-supervision-ui.md) — depende de keytography-008, keytography-009 |
 | medium | Polimento visual, responsividade e interação | [keytography-014](./plans/backlog/keytography-014-web-visual-polish-and-interactions.md) — depende de keytography-010, 011, 012, 013, 018 |

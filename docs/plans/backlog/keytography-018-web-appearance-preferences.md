@@ -19,7 +19,7 @@ documentation_updates: []
 
 ## Objective
 
-Dar ao usuário, na tela de configurações criada pelo [keytography-012](./keytography-012-web-account-settings-and-password-change.md), o controle da aparência: tema, cor de destaque, avatar gerado e densidade de exibição da lista do cofre. Sem nenhuma mudança no backend.
+Dar ao usuário, na tela de configurações criada pelo [keytography-012](../active/keytography-012-web-account-settings-and-password-change.md), o controle da aparência: tema, cor de destaque, avatar gerado e densidade de exibição da lista do cofre. Sem nenhuma mudança no backend.
 
 ## Context
 

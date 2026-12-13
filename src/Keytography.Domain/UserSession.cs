@@ -47,5 +47,8 @@ public enum SessionRevocationReason
     Superseded,
 
     /// <summary>Passou do teto de sessoes simultaneas por usuario: a mais antiga foi encerrada.</summary>
-    SessionLimit
+    SessionLimit,
+
+    /// <summary>A senha foi trocada por quem estava logado em outra sessao (ADR-0008).</summary>
+    PasswordChange
 }

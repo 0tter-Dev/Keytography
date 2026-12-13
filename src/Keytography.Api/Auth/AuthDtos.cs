@@ -14,6 +14,8 @@ public record ForgotPasswordRequest(string Email);
 
 public record ResetPasswordRequest(string Token, string NewPassword);
 
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
 public record MeResponse(Guid Id, string Login, string Email, string Role);
 
 public record MessageResponse(string Message);
