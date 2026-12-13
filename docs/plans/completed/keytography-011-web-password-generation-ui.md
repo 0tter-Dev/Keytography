@@ -1,10 +1,10 @@
 ---
 id: keytography-011
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 11
 depends_on: [keytography-009, keytography-010]
@@ -131,7 +131,7 @@ Testes: `password-generator.test.tsx` (49). Mutações manuais: um script edita 
 
 ## Implementation Clarifications
 
-Decisões de implementação, sem mudar escopo, API nem contrato. **Ainda não foram vistas pelo usuário:** foram tomadas durante o código e vão descritas no PR.
+Decisões de implementação, sem mudar escopo, API nem contrato. Foram tomadas durante o código, sem consulta, e descritas no PR #40, que o usuário aprovou e mergeou; não houve confirmação item a item.
 
 - **Trava síncrona para "uma geração por vez" (2026-12-12):** o estado de "gerando" só muda na renderização seguinte, então dois envios no mesmo instante faziam duas chamadas (mutação 05 sobreviveu na 1ª tentativa). Uma `ref` trava o envio até a resposta ou a validação falhar.
 - **Tamanho e nota mínima são campos de texto com teclado numérico (2026-12-12):** um campo `number` devolve vazio para o que não entende, e a nota mínima vazia valeria o padrão em silêncio.
@@ -149,3 +149,11 @@ Decisões de implementação, sem mudar escopo, API nem contrato. **Ainda não f
 - `docs/STATUS.md`: refletir o novo status.
 
 ## Outcome
+
+Entregue via [PR #40](https://github.com/0tter-Dev/Keytography/pull/40), aprovada e mergeada em `main` pelo usuário em 2026-12-12 (merge commit `611bdef`, sem squash), depois da revisão do plano no [PR #36](https://github.com/0tter-Dev/Keytography/pull/36) e de cinco acréscimos a `Invariants And Failure Modes` aprovados antes da ativação. Commits da branch: `d02fddc` (ativação) e `553e34d` (gerador nos formulários de criar e editar: diálogo com os parâmetros, senha oculta com revelar e copiar, força devolvida pela API e "Usar esta senha", que preenche sem salvar; exceção do gerador no [ADR-0007](../../decisions/ADR-0007-web-client-secret-handling.md), item 9). Não há registro de rodada de `project-audit` sobre esta entrega.
+
+Validação: no PR, `npm run lint`, `format:check` e `build` sem erros, `api:types` sem diferença (nenhum endpoint alterado), 456/456 testes do `web/` (eram 407; 49 novos) e `dotnet test` 174/174. Depois dos merges desta entrega e do [PR #41](https://github.com/0tter-Dev/Keytography/pull/41), a `main` (`89b02d8`) passou em 468/468 testes do `web/`, `dotnet test` 174/174 e CI verde. Invariantes provadas por mutação: 32 mutações, 30 mortas e 2 equivalentes (`Verification Matrix`). Verificação manual em 2026-12-12 contra a API local com banco descartável: Enter nos parâmetros gera sem salvar; 422 com tamanho 4 e nota 100; tamanho 200 recusado no campo; criar e editar com a senha gerada, com a anterior no histórico; Esc e clique fora não alteram o campo; tema claro em 375×812 e rolagem em 375×520. **Não verificados manualmente:** copiar e a limpeza do clipboard (cobertos por teste) e um leitor de tela real.
+
+As limitações aceitas estão em `Known Limitations`. A verificação desta entrega expôs que o formulário de entrada, do `009`, enviava duas vezes com dois disparos no mesmo instante; como o mesmo valia para outras telas, a correção ficou fora deste plano, no PR #41 (`patch`, merge commit `89b02d8`).
+
+`actual_version_impact: minor`, igual ao `expected_version_impact`: recurso visível novo no cliente web, sem mudança de API, banco ou contrato.
