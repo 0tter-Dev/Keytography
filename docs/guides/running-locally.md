@@ -215,6 +215,16 @@ Roteiro repetível (o usado na verificação manual do `keytography-012`), com u
 5. Com a API parada, **Sair de todos os dispositivos** e confirme: você vai ao login com o aviso de que as outras sessões podem continuar abertas.
 6. Suba a API, entre nos dois navegadores e repita o passo 5: o aviso é de que todas foram encerradas, e o outro navegador cai na chamada seguinte.
 
+### Verificando a supervisão do Admin
+
+Roteiro repetível (o usado na verificação manual do `keytography-013`), com um banco descartável e duas contas verificadas: a primeira cadastrada é `Admin`, a segunda é `Member` e tem uma entrada no cofre:
+
+1. Como `Member`, abra **Configurações**: o perfil mostra o **ID da conta** com botão de copiar. Não há **Supervisão** na navegação, e abrir `/supervision` volta ao início.
+2. Como `Admin`, abra **Supervisão**, informe o ID do `Member` e abra o cofre: a lista traz título, login e data; o detalhe traz a senha **oculta**, com revelar e copiar, e nenhum botão de editar ou excluir. **Application → Local/Session storage** continua vazio.
+3. Informe um ID bem formado e inexistente (ex.: `00000000-0000-4000-8000-000000000000`): **Usuário não encontrado**.
+4. **Recalcular** abre uma confirmação (nada é enviado antes dela) e, confirmado, mostra quantas entradas foram reavaliadas.
+5. Pare a API e recalcule de novo: a tela diz que não dá para saber se aconteceu e não reenvia.
+
 **Scripts úteis (em `web/`):**
 
 | Comando | O que faz |
