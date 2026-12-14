@@ -1,0 +1,161 @@
+---
+id: keytography-013
+status: active
+type: feat
+requires_pull_request: true
+expected_version_impact: minor
+actual_version_impact: pending
+priority: medium
+sequence: 13
+depends_on: [keytography-008, keytography-009, keytography-010, keytography-017]
+authorized_capabilities:
+  - docs/capabilities/web-interface/README.md
+decision_records:
+  - docs/decisions/ADR-0001-vault-encryption-and-recovery.md
+  - docs/decisions/ADR-0003-retroactive-evaluation-bulk-recovery-decrypt.md
+  - docs/decisions/ADR-0006-backend-managed-sessions.md
+  - docs/decisions/ADR-0007-web-client-secret-handling.md
+validation:
+  - "dotnet build e dotnet test"
+  - "web/: npm test, lint, format:check e build"
+  - "verificação manual contra a API local com banco descartável, como Admin e como Member"
+documentation_updates:
+  - README.md
+  - docs/capabilities/web-interface/README.md
+  - docs/guides/running-locally.md
+  - docs/guides/web-frontend-conventions.md
+  - docs/STATUS.md
+---
+
+# UI de supervisão do Admin (mínima)
+
+## Objective
+
+Dar ao usuário `Admin` uma interface para o que o backend já permite: consultar (somente leitura) o cofre de outro usuário e disparar o recálculo retroativo da avaliação de senha. Sem nenhum endpoint novo.
+
+## Context
+
+Já existem, restritos a `Admin`: `GET /vault/users/{userId}/entries`, `GET /vault/users/{userId}/entries/{id}` e `POST /vault/password-evaluation/recalculate`. A supervisão lê a chave do cofre pela cópia de recuperação ([ADR-0001](../../decisions/ADR-0001-vault-encryption-and-recovery.md)) e o recálculo faz isso em lote, para todos os usuários ([ADR-0003](../../decisions/ADR-0003-retroactive-evaluation-bulk-recovery-decrypt.md)).
+
+O plano foi escrito antes dos planos `009` a `012` e revisado em 2026-12-14 contra o código atual. A revisão encontrou que nenhuma tela mostra o identificador da conta (o `Admin` não teria como obtê-lo sem consultar o banco), que a senha "visível" do rascunho contradizia o [ADR-0007](../../decisions/ADR-0007-web-client-secret-handling.md), e que o rascunho descrevia uma "falha parcial" do recálculo que não existe.
+
+O painel completo (diretório de usuários, métricas e saúde do sistema) segue adiado, como registrado em [web-interface](../../capabilities/web-interface/README.md#future-considerations).
+
+## Scope
+
+**Identificador da conta (configurações):**
+
+- O perfil em `/settings` passa a mostrar o **ID da conta** (o `id` que `GET /auth/me` já devolve), com botão de copiar, para o usuário informá-lo ao `Admin`. Usa o mesmo botão de cópia do login no cofre.
+
+**Área de supervisão (`Admin`):**
+
+- Rotas protegidas por sessão **e** por perfil: `/supervision` (informar o ID), `/supervision/:userId` (lista) e `/supervision/:userId/entries/:entryId` (detalhe). O item "Supervisão" da navegação só aparece para `Admin`; um `Member` que abre o endereço volta ao início, sem nenhuma chamada de supervisão.
+- Enquanto o perfil ainda não é conhecido, a área mostra carregamento: não redireciona nem chama a API.
+- Campo para o ID do usuário, com o formato conferido no cliente antes de qualquer chamada.
+- Lista somente leitura (título, login, data), deixando claro de quem é o cofre; cofre vazio, usuário inexistente, falta de permissão e falha de carregamento são mensagens distintas.
+- Detalhe somente leitura: login, senha, campos adicionais, força e datas. A senha vem **oculta**, com revelar (volta a ocultar como no cofre próprio) e copiar, pela política do ADR-0007.
+- Nenhum controle de criar, editar, excluir, restaurar ou ver histórico.
+
+**Recálculo retroativo:**
+
+- Botão na área de supervisão, com **confirmação** antes (a operação decifra os cofres de todos os usuários), um envio por vez e o resultado em texto: quantas entradas foram **reavaliadas** (o número que a API devolve).
+- Sem resposta do servidor, a tela diz que não sabe se o recálculo aconteceu e que repetir é seguro; não reenvia sozinha.
+
+**Backend (só teste):**
+
+- Teste de que um `Member` recebe `403` ao **ler** o cofre de outro usuário pela rota de supervisão (lista e detalhe). Nenhuma mudança de comportamento da API.
+
+## Out Of Scope
+
+- Endpoint novo ou mudança nos existentes (inclui busca de usuário por login ou e-mail).
+- Diretório de usuários, métricas e saúde do sistema (evolução futura).
+- Qualquer escrita no cofre de outro usuário; lixeira e histórico de outro usuário (a API não os expõe para supervisão).
+- Trilha de auditoria do acesso do `Admin` (candidata a plano próprio; ver `Known Limitations`).
+- Corrigir as corridas do recálculo no backend (ver `Known Limitations`).
+- Alterar o perfil (role) de um usuário.
+
+## Approval
+
+Aprovado pelo usuário em 2026-12-14, depois da revisão do plano contra o código atual: "Concordo com suas recomendações, atualize o plano `013`, subimos como PR de documentação e já pode deixar o plano ativo, na sequência do merge dele já o implementaremos". As recomendações aprovadas: mostrar o ID da conta em Configurações; senha de terceiro oculta, com revelar e copiar; confirmação antes do recálculo; acesso do `Admin` sem trilha de auditoria e perfil antigo aceito até o token vencer, como limitações. A aprovação cobre o plano, incluindo `Invariants And Failure Modes`, `Known Limitations` e a leitura e atualização das capabilities de `authorized_capabilities`; o texto final dessas seções é revisado pelo usuário no PR que ativa o plano.
+
+## Acceptance Criteria
+
+- Todo usuário vê o próprio ID da conta em Configurações e pode copiá-lo.
+- Um `Member` não vê o item de navegação nem acessa a área pelo endereço, e a API responde `403` se ele chamar a leitura de supervisão.
+- Um `Admin` informa o ID de outro usuário e vê a listagem e o detalhe do cofre dele; a senha vem oculta e só aparece quando revelada.
+- Não há controle de criar, editar, excluir, restaurar nem histórico nas telas supervisionadas.
+- ID mal formado, usuário inexistente, cofre vazio e entrada inexistente têm mensagens próprias.
+- O recálculo só dispara depois da confirmação, uma vez por vez, e mostra o número de entradas reavaliadas.
+- Nada de outro usuário permanece em memória depois de sair da tela, do fim da sessão, da troca de conta ou da perda do perfil de `Admin`.
+- O `README.md` da raiz reflete o que a interface passa a oferecer.
+- O CI (backend e frontend) permanece verde.
+
+## Validation
+
+- `dotnet test`, incluindo o teste novo de `403` para `Member`.
+- `npm test`, `lint`, `format:check` e `build` em `web/`, cobrindo o acesso por perfil, a somente leitura, o tratamento do segredo e o recálculo.
+- Verificação manual contra a API local com banco descartável: ID copiado por um `Member`, supervisão pelo `Admin` (lista, detalhe, revelar e copiar, ID inexistente), recálculo com confirmação, e tentativa de acesso direto como `Member`.
+- CI permanece verde.
+
+## Invariants And Failure Modes
+
+*Plano sensível (controle de acesso entre roles e dados de terceiros): esta seção passa pelo portão de design.*
+
+Invariantes:
+
+1. **O controle de acesso é do servidor** (`403` para `Member`); a interface só o reflete, pelo perfil de `GET /auth/me` (conferido a cada renovação), nunca por dado guardado no navegador.
+2. **Perfil desconhecido não é `Member` nem `Admin`:** sem o perfil carregado não há redirecionamento, item de navegação nem chamada de supervisão.
+3. **Somente leitura:** a área só emite `GET` em `/vault/users/...`; o único `POST` é o recálculo.
+4. **Dado de terceiro não fica em cache:** listas e detalhe usam `gcTime: 0` e chaves próprias, que incluem o usuário supervisionado e nunca se misturam com as do cofre próprio. Nada vai para storage, título ou log.
+5. **Senha só sob ação explícita:** oculta por padrão, sem cópia automática, com as regras de revelar e clipboard do ADR-0007.
+6. **Perder o perfil fecha a área:** quando a conta conhecida deixa de ser `Admin` (ou muda), as telas e os dados saem.
+7. **O recálculo não duplica na mesma tela** e nunca é reenviado pela interface; só um `200` com o número conta como sucesso.
+8. **Recálculo é tudo ou nada** (uma única gravação) e repeti-lo sem mudanças dá o mesmo resultado; a interface não descreve sucesso parcial.
+
+Modos de falha:
+
+- Resposta do recálculo perdida (rede, `5xx`, aba fechada): a tela não afirma que funcionou nem que falhou; repetir é seguro.
+- ID mal formado (barrado no cliente), usuário sem cofre (`404`), cofre vazio (lista vazia), entrada inexistente (`404`).
+- `403` numa tela aberta (perfil mudou e o token já foi renovado): mensagem de falta de permissão, sem dado antigo na tela.
+- API lenta ou fora do ar: carregamento e nova tentativa; uma resposta que chega depois de sair da tela é descartada.
+- Sessão encerrada ou conta trocada em outra aba: vale a política do `017`, sem mostrar sucesso nem repetir a chamada com a conta nova.
+- Valores hostis do outro usuário (título, login, campos): saem como texto, sem HTML nem link automático.
+
+## Known Limitations
+
+Aprovadas pelo usuário em 2026-12-14, na revisão do plano. As das corridas foram deduzidas da leitura do código, não reproduzidas.
+
+- **Sem trilha de auditoria:** o sistema não registra quando o `Admin` lê o cofre de alguém, e a interface torna essa leitura muito mais fácil. Candidata a plano próprio.
+- **Perfil antigo até o token vencer:** o servidor autoriza pelo perfil gravado no access token (15 minutos por padrão). Hoje o perfil só muda por edição direta do banco.
+- **Sem diretório de usuários:** o `Admin` depende de o usuário informar o ID.
+- **Entrada na lixeira:** a listagem supervisionada a omite, mas o detalhe por ID a devolve; um endereço guardado ainda a abre.
+- **Duas abas ou dois `Admin`** podem disparar recálculos ao mesmo tempo (o backend não tem trava).
+- **Edição durante o recálculo:** uma senha trocada nesse intervalo pode ficar com a nota calculada sobre a anterior, até a próxima edição ou o próximo recálculo.
+- **Exclusão definitiva durante o recálculo** pode fazer a operação inteira falhar; repetir resolve.
+- **Lixeira fora do recálculo:** entradas excluídas não são reavaliadas.
+
+## Verification Matrix
+
+| Invariante ou critério | Teste (nome definido na implementação) | Prova de que o teste falha sem o comportamento |
+| --- | --- | --- |
+| `403` do servidor para `Member` | `dotnet test`: `Member` lê lista e detalhe de outro | mutação: remover a exigência de role do grupo de supervisão |
+| Acesso pelo perfil da API | rota e navegação com `/auth/me` `Member` e `Admin` | mutação: não conferir o perfil |
+| Perfil desconhecido | `/auth/me` pendente: sem redirecionar e sem chamada | mutação: tratar desconhecido como `Member` ou como `Admin` |
+| Somente leitura | teste que registra os métodos chamados pela área | mutação: acrescentar um controle de excluir |
+| Sem cache de terceiros | cache vazio depois de sair da tela | mutação: remover o `gcTime: 0` |
+| Senha oculta por padrão | detalhe aberto sem valor visível | mutação: iniciar revelada |
+| Perder o perfil ou trocar de conta | tela montada e `/auth/me` devolve `Member` ou outra conta | mutação: manter a área aberta |
+| Recálculo confirmado e único | sem confirmação não há `POST`; duplo disparo faz um só | mutação: remover a confirmação e a trava |
+| Recálculo sem resposta | rede ou `5xx`: mensagem de dúvida, sem reenvio | mutação: mostrar sucesso, ou repetir |
+| ID e mensagens | mal formado, inexistente, cofre vazio | mutação: juntar as mensagens, chamar com ID inválido |
+| ID da conta nas configurações | perfil mostra e copia o ID de `/auth/me` | mutação: remover o campo |
+
+## Documentation Updates
+
+- `docs/capabilities/web-interface/README.md`: área de supervisão implementada, ID da conta nas configurações, limitações, e o painel completo como evolução futura.
+- `README.md` (raiz): Current Scope passa a listar a supervisão mínima do `Admin` na interface web, mantendo o painel completo fora do escopo atual; Quick Start e Stack: constatação deliberada de que não mudam.
+- `docs/guides/running-locally.md`: roteiro de verificação da supervisão com duas contas.
+- `docs/guides/web-frontend-conventions.md`: como proteger uma rota por perfil.
+- `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
+
+## Outcome
