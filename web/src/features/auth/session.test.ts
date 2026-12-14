@@ -395,13 +395,24 @@ describe('encerramento da sessão: tempo limite e tipos de resposta', () => {
     expect(useSessionStore.getState().token).toBeNull()
   })
 
-  it('401 (a sessão já não existe no servidor, ex.: encerrada em outra aba) conta como servidor avisado, sem alarme', async () => {
+  it('401 no logout (a sessão já não existe no servidor, ex.: encerrada em outra aba) não gera alarme', async () => {
     signInForTest('t1', undefined, ana)
-    stubApi({ 'POST /auth/logout-all': { status: 401 }, 'POST /auth/refresh': { status: 401 } })
+    stubApi({ 'POST /auth/logout': { status: 401 } })
 
-    expect(await logoutAllSessions()).toBe('server')
+    expect(await logoutSession()).toBe('server')
     expect(useSessionStore.getState().token).toBeNull()
   })
+
+  it.each([401, 403, 500])(
+    '%i no logout-all não confirma que as outras sessões foram encerradas',
+    async (status) => {
+      signInForTest('t1', undefined, ana)
+      stubApi({ 'POST /auth/logout-all': { status }, 'POST /auth/refresh': { status: 401 } })
+
+      expect(await logoutAllSessions()).toBe('unreachable')
+      expect(useSessionStore.getState().token).toBeNull()
+    },
+  )
 
   it.each([403, 500, 503])(
     '%i do servidor: o estado local é limpo, mas informa que a sessão pode continuar',

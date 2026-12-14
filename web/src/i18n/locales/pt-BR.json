@@ -8,7 +8,6 @@
     "home": "Início",
     "vault": "Cofre",
     "settings": "Configurações",
-    "comingSoon": "Em breve",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
     "collapse": "Recolher menu lateral",
@@ -294,6 +293,57 @@
     },
     "errors": {
       "unauthorized": "Não foi possível confirmar a sua sessão agora e nada foi feito. Tente de novo em instantes."
+    }
+  },
+  "settings": {
+    "title": "Configurações",
+    "description": "Sua conta, sua senha e suas sessões.",
+    "profile": {
+      "title": "Perfil",
+      "login": "Login",
+      "email": "E-mail",
+      "role": "Perfil de acesso",
+      "roles": {
+        "admin": "Administrador",
+        "member": "Membro"
+      },
+      "loading": "Carregando o perfil…"
+    },
+    "password": {
+      "title": "Alterar senha",
+      "description": "A troca encerra as suas sessões em outros dispositivos e invalida links de redefinição pendentes.",
+      "current": "Senha atual",
+      "new": "Nova senha",
+      "confirm": "Confirmar nova senha",
+      "submit": "Alterar senha",
+      "submitting": "Alterando…",
+      "success": "Senha alterada. As outras sessões foram encerradas.",
+      "validation": {
+        "currentRequired": "Informe a senha atual.",
+        "sameAsCurrent": "A nova senha deve ser diferente da atual."
+      },
+      "errors": {
+        "wrongCurrent": "Senha atual incorreta.",
+        "rejected": "A nova senha não foi aceita.",
+        "conflict": "A senha foi alterada por outro pedido enquanto este era processado, e este não valeu. Confira qual senha vale antes de tentar de novo.",
+        "unauthorized": "Não foi possível confirmar a sua sessão agora e nada foi feito. Tente de novo em instantes.",
+        "uncertain": "Não recebemos a confirmação do servidor: a senha pode ter sido alterada. Saia e entre com a nova senha antes de tentar de novo.",
+        "unknown": "Não foi possível alterar a senha. Nada foi alterado."
+      }
+    },
+    "sessions": {
+      "title": "Sessões",
+      "description": "Encerra o acesso em todos os dispositivos e navegadores, inclusive neste.",
+      "logoutAll": "Sair de todos os dispositivos",
+      "confirm": {
+        "title": "Sair de todos os dispositivos?",
+        "description": "Todas as sessões serão encerradas, inclusive a deste dispositivo. Você precisará entrar de novo.",
+        "confirm": "Sair de todos",
+        "cancel": "Cancelar",
+        "leaving": "Saindo…"
+      },
+      "done": "Todas as sessões foram encerradas.",
+      "unconfirmed": "Você saiu neste dispositivo, mas não foi possível confirmar o encerramento das outras sessões: elas podem continuar abertas. Entre de novo e repita, ou altere a senha."
     }
   }
 }

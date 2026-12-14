@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using Keytography.Domain;
+using Keytography.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Caching.Memory;
@@ -34,6 +36,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
 
     public FakeEmailSender EmailSender { get; } = new();
     public TestTimeProvider Time { get; } = new();
+    public SqlHook Sql { get; } = new();
 
     /// <summary>Decorator observavel do cache real de DEK (sobe o host se ainda nao subiu).</summary>
     public RecordingDekCache DekCache => (RecordingDekCache)Services.GetRequiredService<IDekCache>();
@@ -56,6 +59,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
 
         builder.ConfigureServices(services =>
         {
+            // Sem acao pendente o gancho nao faz nada.
+            services.ConfigureDbContext<KeytographyDbContext>(options => options.AddInterceptors(Sql));
+
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
 
@@ -65,7 +71,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
             // Mesmo cache em memoria da aplicacao, mas observavel pelos testes de sessao.
             services.RemoveAll<IDekCache>();
             services.AddSingleton<IDekCache>(provider => new RecordingDekCache(
-                new Keytography.Infrastructure.MemoryDekCache(provider.GetRequiredService<IMemoryCache>())));
+                new MemoryDekCache(provider.GetRequiredService<IMemoryCache>())));
         });
     }
 

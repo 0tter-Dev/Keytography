@@ -204,6 +204,17 @@ Roteiro repetível (o usado na verificação manual do `keytography-009`), com a
 9. Geração de senha (`keytography-011`): em **Nova entrada**, clique em **Gerar senha** (abre um diálogo) e em **Gerar**: a senha aparece **oculta**, com a força e o aviso de que a nota não considera o reuso; **Mostrar senha gerada** a revela e **Gerar novamente** troca o valor, de novo oculto. **Cancelar**, Esc ou clique fora não mudam o campo de senha; **Usar esta senha** preenche o campo (oculto) sem salvar a entrada. Para o caso inatingível, use tamanho `4` e nota mínima `100`: a mensagem pede um tamanho maior ou uma nota menor, e os parâmetros continuam. Tamanho `200` é recusado no próprio campo. Apertar Enter num parâmetro gera, e nunca salva a entrada. Repita em **Editar**: depois de usar e salvar, a senha anterior aparece no histórico.
 10. Troca de conta entre abas: na aba 1 entre como A e abra uma entrada; na aba 2 entre como B; ao renovar a sessão (ou numa nova chamada), a aba 1 avisa e volta ao início, e a senha de A não permanece na tela.
 
+### Verificando as configurações de conta
+
+Roteiro repetível (o usado na verificação manual do `keytography-012`), com um banco descartável e um usuário de teste verificado. Entre também por um **segundo navegador** (ou janela anônima), para ter duas sessões:
+
+1. Abra **Configurações**: o perfil mostra login, e-mail e perfil de acesso, sem edição.
+2. Em **Alterar senha**, informe uma senha atual errada: a mensagem aparece no campo e você continua logado.
+3. Antes de trocar, peça um link em **Esqueci minha senha** (no segundo navegador, deslogado) e guarde o token. Troque a senha com a atual correta: os campos são limpos e você continua logado; o outro navegador cai na chamada seguinte; a senha antiga não faz login e a nova faz; o token guardado é recusado.
+4. Pare e suba a API de novo, sem recarregar a página, e troque a senha outra vez: a troca funciona (o cofre continua exigindo novo login).
+5. Com a API parada, **Sair de todos os dispositivos** e confirme: você vai ao login com o aviso de que as outras sessões podem continuar abertas.
+6. Suba a API, entre nos dois navegadores e repita o passo 5: o aviso é de que todas foram encerradas, e o outro navegador cai na chamada seguinte.
+
 **Scripts úteis (em `web/`):**
 
 | Comando | O que faz |

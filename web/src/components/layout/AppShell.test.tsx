@@ -39,11 +39,14 @@ describe('AppShell', () => {
     expect(screen.getByText('conteúdo da página')).toBeInTheDocument()
   })
 
-  it('marca os itens sem tela ainda como placeholders desabilitados (não são links)', () => {
+  it('o item Configurações é um link para /settings', () => {
     renderShell()
 
-    expect(screen.queryByRole('link', { name: ptBR.nav.settings })).not.toBeInTheDocument()
-    expect(screen.getByText(ptBR.nav.settings).closest('[aria-disabled="true"]')).not.toBeNull()
+    const nav = screen.getByRole('navigation', { name: ptBR.nav.label })
+    expect(within(nav).getByRole('link', { name: ptBR.nav.settings })).toHaveAttribute(
+      'href',
+      '/settings',
+    )
   })
 
   it('o item Cofre é um link para /vault', () => {

@@ -6,14 +6,13 @@ import { cn } from '@/lib/utils'
 type NavItem = {
   key: 'home' | 'vault' | 'settings'
   icon: LucideIcon
-  /** `undefined` = ainda sem tela (placeholder até os planos seguintes). */
-  to?: string
+  to: string
 }
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', icon: Home, to: '/' },
   { key: 'vault', icon: Vault, to: '/vault' },
-  { key: 'settings', icon: Settings },
+  { key: 'settings', icon: Settings, to: '/settings' },
 ]
 
 const itemClasses =
@@ -36,30 +35,19 @@ export function NavList({ collapsed = false, onNavigate }: NavListProps) {
 
           return (
             <li key={key}>
-              {to ? (
-                <NavLink
-                  to={to}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    cn(
-                      itemClasses,
-                      isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
-                    )
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  {label}
-                </NavLink>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  title={t('nav.comingSoon')}
-                  className={cn(itemClasses, 'cursor-not-allowed text-muted-foreground')}
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  {label}
-                </span>
-              )}
+              <NavLink
+                to={to}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    itemClasses,
+                    isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
+                  )
+                }
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {label}
+              </NavLink>
             </li>
           )
         })}

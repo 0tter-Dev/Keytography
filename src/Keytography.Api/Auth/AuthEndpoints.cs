@@ -26,6 +26,7 @@ public static class AuthEndpoints
         group.MapPost("/logout-all", LogoutAllAsync).RequireAuthorization().Produces(StatusCodes.Status204NoContent);
         group.MapPost("/forgot-password", ForgotPasswordAsync).Produces<MessageResponse>();
         group.MapPost("/reset-password", ResetPasswordAsync).Produces<MessageResponse>();
+        group.MapPost("/change-password", ChangePasswordAsync).RequireAuthorization().Produces(StatusCodes.Status204NoContent);
         group.MapGet("/me", GetMeAsync).RequireAuthorization().Produces<MeResponse>();
     }
 
@@ -157,7 +158,24 @@ public static class AuthEndpoints
         // Desfaz a DEK usando a copia "do dono" (unica vez em que a senha em texto puro
         // esta disponivel); ela fica em cache em memoria, atrelada a sessao criada abaixo,
         // para as operacoes de cofre (ADR-0001, ADR-0002 e ADR-0006).
-        using var dek = await UnwrapOwnerDekAsync(db, user.Id, password, cancellationToken);
+        SecretBytes? unwrapped;
+        try
+        {
+            unwrapped = await UnwrapOwnerDekAsync(db, user.Id, password, cancellationToken);
+        }
+        catch (CryptographicException)
+        {
+            // A senha foi trocada ou redefinida entre a verificacao e a leitura da chave: as
+            // credenciais enviadas ja nao valem. Sem troca no meio, a falha e um dado corrompido.
+            if (await ReadSecurityStampAsync(db, user.Id, cancellationToken) == user.SecurityStamp)
+            {
+                throw;
+            }
+
+            return Results.Unauthorized();
+        }
+
+        using var dek = unwrapped;
 
         // O cookie de refresh que o navegador enviou (Path=/auth cobre este endpoint) pertence a
         // uma sessao que o cookie novo vai sobrescrever: ela e substituida, nao deixada orfa.
@@ -325,16 +343,25 @@ public static class AuthEndpoints
         // Desfaz a DEK pela copia de recuperacao (chave RSA do sistema) e gera uma nova
         // copia "do dono" cifrada com a chave derivada da nova senha - o mesmo material de
         // DEK e preservado, entao o conteudo ja cifrado do cofre continua legivel (ADR-0001).
+        // A derivacao fica fora da transacao para nao segurar a escrita do banco.
         using var dek = new SecretBytes(RsaEnvelope.Unwrap(recoveryKeyProvider.Key, vaultKey.RecoveryWrappedDek));
         var newSalt = Argon2IdKdf.GenerateSalt();
         using var newOwnerKey = new SecretBytes(Argon2IdKdf.DeriveKey(newPassword, newSalt));
         vaultKey.Argon2Salt = newSalt;
         vaultKey.OwnerWrappedDek = AesGcmCipher.Encrypt(newOwnerKey.Value, dek.Value);
 
+        // Uma troca autenticada pode ter concluido depois das leituras acima. O reset prevalece
+        // (grava por cima), mas o historico precisa do hash que esta sendo substituido de fato.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var replacedHash = await db.Users.AsNoTracking()
+            .Where(u => u.Id == user.Id)
+            .Select(u => u.PasswordHash)
+            .SingleAsync(cancellationToken);
+
         db.UserPasswordHistories.Add(new UserPasswordHistory
         {
             UserId = user.Id,
-            PasswordHash = user.PasswordHash
+            PasswordHash = replacedHash
         });
         user.PasswordHash = PasswordHasher.Hash(newPassword);
         // Renova o carimbo de seguranca: invalida tambem sessoes criadas por um login concorrente
@@ -348,10 +375,127 @@ public static class AuthEndpoints
         var revokedSessions = await sessions.MarkAllRevokedAsync(user.Id, SessionRevocationReason.PasswordReset, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         sessions.ForgetDeks(revokedSessions);
 
         return Results.Ok(new MessageResponse("Senha redefinida com sucesso."));
     }
+
+    /// <summary>
+    /// Troca de senha por quem esta logado (ADR-0008): a DEK sai da copia do dono, com a senha atual.
+    /// Senha errada e 400 no campo (nunca 401, que o cliente trata como sessao invalida). Grava tudo
+    /// em uma transacao, condicionada ao carimbo lido antes de verificar a senha e a sessao ativa.
+    /// </summary>
+    private static async Task<IResult> ChangePasswordAsync(
+        ChangePasswordRequest request,
+        ClaimsPrincipal principal,
+        KeytographyDbContext db,
+        SessionService sessions,
+        TimeProvider time,
+        CancellationToken cancellationToken)
+    {
+        var currentPassword = request.CurrentPassword ?? string.Empty;
+        var newPassword = request.NewPassword ?? string.Empty;
+        if (newPassword.Length < 8)
+        {
+            return InvalidField("newPassword", "Senha deve ter ao menos 8 caracteres.");
+        }
+
+        var userId = principal.GetUserId();
+        var sessionId = principal.GetSessionId();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, cancellationToken);
+        if (!PasswordHasher.Verify(currentPassword, user.PasswordHash))
+        {
+            return InvalidField("currentPassword", "Senha atual incorreta.");
+        }
+
+        if (newPassword == currentPassword)
+        {
+            return InvalidField("newPassword", "A nova senha deve ser diferente da atual.");
+        }
+
+        var vaultKey = await db.VaultKeys.AsNoTracking().SingleAsync(k => k.UserId == userId, cancellationToken);
+        var newSalt = Argon2IdKdf.GenerateSalt();
+        byte[] newOwnerWrappedDek;
+        try
+        {
+            using var oldOwnerKey = new SecretBytes(Argon2IdKdf.DeriveKey(currentPassword, vaultKey.Argon2Salt));
+            using var dek = new SecretBytes(AesGcmCipher.Decrypt(oldOwnerKey.Value, vaultKey.OwnerWrappedDek));
+            using var newOwnerKey = new SecretBytes(Argon2IdKdf.DeriveKey(newPassword, newSalt));
+            newOwnerWrappedDek = AesGcmCipher.Encrypt(newOwnerKey.Value, dek.Value);
+        }
+        catch (CryptographicException)
+        {
+            // Outra troca ou um reset regravou a chave depois de lermos o usuario; sem isso, e um
+            // dado corrompido e a falha segue (nada foi gravado).
+            if (await ReadSecurityStampAsync(db, userId, cancellationToken) == user.SecurityStamp)
+            {
+                throw;
+            }
+
+            return await LostPasswordChangeAsync(db, sessionId, cancellationToken);
+        }
+
+        var newPasswordHash = PasswordHasher.Hash(newPassword);
+        var newStamp = Guid.NewGuid();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var updated = await db.Users
+            .Where(u => u.Id == userId
+                        && u.SecurityStamp == user.SecurityStamp
+                        && db.UserSessions.Any(s => s.Id == sessionId && s.RevokedAt == null))
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(u => u.PasswordHash, newPasswordHash)
+                .SetProperty(u => u.SecurityStamp, newStamp), cancellationToken);
+        if (updated == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return await LostPasswordChangeAsync(db, sessionId, cancellationToken);
+        }
+
+        await db.VaultKeys
+            .Where(k => k.UserId == userId)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(k => k.Argon2Salt, newSalt)
+                .SetProperty(k => k.OwnerWrappedDek, newOwnerWrappedDek), cancellationToken);
+        await db.UserSessions
+            .Where(s => s.Id == sessionId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.SecurityStamp, newStamp), cancellationToken);
+
+        // Um link de redefinicao pedido antes da troca nao pode desfaze-la depois.
+        var now = time.GetUtcNow();
+        await db.UserTokens
+            .Where(t => t.UserId == userId && t.Purpose == UserTokenPurpose.PasswordReset && t.UsedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.UsedAt, (DateTimeOffset?)now), cancellationToken);
+
+        db.UserPasswordHistories.Add(new UserPasswordHistory { UserId = userId, PasswordHash = user.PasswordHash });
+        var revokedSessions = await sessions.MarkAllRevokedAsync(
+            userId, SessionRevocationReason.PasswordChange, cancellationToken, keptSessionId: sessionId);
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        sessions.ForgetDeks(revokedSessions);
+
+        return Results.NoContent();
+    }
+
+    /// <summary>Troca que perdeu a disputa: 401 se a sessao foi encerrada, 409 se ela segue valida.</summary>
+    private static async Task<IResult> LostPasswordChangeAsync(
+        KeytographyDbContext db, Guid sessionId, CancellationToken cancellationToken)
+    {
+        var active = await db.UserSessions.AsNoTracking()
+            .AnyAsync(s => s.Id == sessionId && s.RevokedAt == null, cancellationToken);
+
+        return active
+            ? Results.Conflict(new { message = "A senha foi alterada enquanto este pedido era processado." })
+            : Results.Unauthorized();
+    }
+
+    private static Task<Guid> ReadSecurityStampAsync(KeytographyDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.SecurityStamp).SingleAsync(cancellationToken);
+
+    private static IResult InvalidField(string field, string message) =>
+        Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 
     private static async Task<IResult> GetMeAsync(ClaimsPrincipal claimsPrincipal, KeytographyDbContext db, CancellationToken cancellationToken)
     {
