@@ -1,10 +1,10 @@
 ---
 id: keytography-013
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 13
 depends_on: [keytography-008, keytography-009, keytography-010, keytography-017]
@@ -175,3 +175,23 @@ Uma mutação sobreviveu: retirar a `key` do detalhe supervisionado não deixava
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 
 ## Outcome
+
+Entregue em 2026-12-14 pelo [PR #47](https://github.com/0tter-Dev/Keytography/pull/47), mergeado na `main` sem squash (`571f53e`). Commits da entrega: `10c24a1` (teste de `403` para `Member`), `8154422` (área de supervisão e ID da conta) e `e2bc56d` (documentação). O plano foi revisado e ativado antes, no [PR #46](https://github.com/0tter-Dev/Keytography/pull/46).
+
+**Impacto de versão:** `minor`, como previsto.
+
+**Entregue:** supervisão somente leitura do `Admin` (ID da conta, lista e detalhe, senha oculta até revelar), recálculo retroativo com confirmação, ID da conta em Configurações e o teste de `403` para a leitura supervisionada por `Member`. A API não mudou.
+
+**Validação:** `dotnet build` sem avisos nem erros; `dotnet test` com 194 testes e testes web com 532, repetidos na `main` depois do merge; lint, `format:check` e build sem erros; CI verde no PR e na `main`. As mutações estão na `Verification Matrix`.
+
+**Verificação manual** (API e interface locais, banco descartável apagado ao final; a entrada de teste foi criada por `curl`):
+
+- Como `Member`: Configurações mostrou o ID da conta; a navegação não tinha "Supervisão"; abrir `/supervision` voltou ao início sem chamada de supervisão; a leitura de supervisão pela API respondeu `403` (conferida com `curl`).
+- Como `Admin`: o ID informado abriu a lista e o detalhe; a senha veio oculta e apareceu ao revelar; um campo adicional com HTML saiu como texto; `localStorage` e `sessionStorage` vazios; sem estouro horizontal em 375 px.
+- Recálculo: nada foi enviado antes da confirmação; confirmado, a tela informou 1 entrada reavaliada; com a API parada, informou que não dava para saber se aconteceu.
+- ID bem formado e inexistente: "Usuário não encontrado".
+- **Não verificado à mão:** os botões de copiar (o do ID tem teste), a troca de conta entre abas e a perda do perfil com a tela aberta.
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #47.
+
+**Limitações:** as de `Known Limitations`, sem acréscimos.
