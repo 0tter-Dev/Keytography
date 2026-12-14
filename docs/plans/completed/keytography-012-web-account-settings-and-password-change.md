@@ -1,10 +1,10 @@
 ---
 id: keytography-012
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 12
 depends_on: [keytography-009]
@@ -187,3 +187,11 @@ Sem prova por teste: a transação acrescentada ao `reset-password` (o hash do h
 - `docs/ROADMAP.md` e os links para este plano: caminho em `review/`.
 
 ## Outcome
+
+Entregue via [PR #44](https://github.com/0tter-Dev/Keytography/pull/44), mergeada em `main` pelo usuário em 2026-12-13 (merge commit `a092fa5`, sem squash), depois da revisão do plano no [PR #43](https://github.com/0tter-Dev/Keytography/pull/43). Commits da branch: `d87c345` (`POST /auth/change-password` e as correções das corridas de refresh, login e reset), `080740e` (tela de configurações: perfil, troca de senha e sair de todos os dispositivos) e `a16775c` (documentação). Não há registro de rodada de `project-audit` sobre esta entrega.
+
+Validação: no PR, `dotnet build` sem avisos, `dotnet test` 193/193 (19 novos), 496/496 testes do `web/` (28 novos), `lint`, `format:check` e `build` sem erros, contrato e tipos regenerados e CI (`build` e `web`) verde. Depois do merge, a `main` (`a092fa5`) passou em `dotnet test` 193/193, 496/496 testes do `web/` e CI verde. Invariantes provadas por mutação: 20 no backend e 18 no web, todas derrubando algum teste (`Verification Matrix`). Verificação manual em 2026-12-13 contra a API local com banco descartável: senha atual errada no campo; troca, com os campos limpos, a outra sessão recusada no access token e no refresh, a senha antiga recusada e a nova aceita; link de redefinição emitido antes recusado; segunda troca depois de reiniciar a API; "sair de todos" com a API parada (aviso) e no ar (outra sessão encerrada); layout em 375 px. A segunda sessão foi um cliente `curl`, e não um segundo navegador como dizia `Validation`. **Não verificados manualmente:** troca de conta em outra aba e trocas concorrentes (cobertas por teste).
+
+**Sem prova por teste:** a janela entre a releitura do hash e a gravação no `reset-password`. As limitações aceitas estão em `Known Limitations`, e o que divergiu do plano, em `Implementation Clarifications`.
+
+`actual_version_impact: minor`, igual ao `expected_version_impact`: endpoint e tela novos, sem quebra de contrato e sem migração de banco.

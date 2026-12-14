@@ -206,7 +206,7 @@ Roteiro repetível (o usado na verificação manual do `keytography-009`), com a
 
 ### Verificando as configurações de conta
 
-Roteiro repetível (o usado na verificação manual do `keytography-012`), com um banco descartável e um usuário de teste verificado. Entre também por um **segundo navegador** (ou janela anônima), para ter duas sessões:
+Roteiro repetível (o usado na verificação manual do `keytography-012`), com um banco descartável e um usuário de teste verificado. Entre também por um **segundo navegador** (ou janela anônima), para ter duas sessões (na entrega, a segunda sessão foi um cliente `curl`):
 
 1. Abra **Configurações**: o perfil mostra login, e-mail e perfil de acesso, sem edição.
 2. Em **Alterar senha**, informe uma senha atual errada: a mensagem aparece no campo e você continua logado.
