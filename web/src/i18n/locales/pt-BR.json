@@ -7,6 +7,7 @@
     "label": "Navegação principal",
     "home": "Início",
     "vault": "Cofre",
+    "supervision": "Supervisão",
     "settings": "Configurações",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
@@ -303,6 +304,7 @@
       "login": "Login",
       "email": "E-mail",
       "role": "Perfil de acesso",
+      "accountId": "ID da conta",
       "roles": {
         "admin": "Administrador",
         "member": "Membro"
@@ -344,6 +346,60 @@
       },
       "done": "Todas as sessões foram encerradas.",
       "unconfirmed": "Você saiu neste dispositivo, mas não foi possível confirmar o encerramento das outras sessões: elas podem continuar abertas. Entre de novo e repita, ou altere a senha."
+    }
+  },
+  "supervision": {
+    "title": "Supervisão",
+    "description": "Consulta somente leitura do cofre de outro usuário e manutenção das avaliações de senha.",
+    "checkingProfile": "Conferindo o seu perfil…",
+    "back": "Voltar à supervisão",
+    "lookup": {
+      "title": "Consultar um cofre",
+      "hint": "Peça ao usuário o ID da conta: ele aparece em Configurações.",
+      "label": "ID da conta do usuário",
+      "submit": "Abrir cofre",
+      "invalid": "Informe um ID válido, no formato 00000000-0000-0000-0000-000000000000."
+    },
+    "vault": {
+      "title": "Cofre de outro usuário",
+      "readOnly": "Somente leitura. Conta: {{id}}",
+      "empty": "Este cofre não tem entradas ativas.",
+      "backToList": "Voltar à lista"
+    },
+    "notice": {
+      "invalidId": {
+        "title": "ID inválido",
+        "description": "O endereço não traz um ID de conta válido."
+      },
+      "userNotFound": {
+        "title": "Usuário não encontrado",
+        "description": "Não há cofre para este ID. Confira o ID informado."
+      },
+      "entryNotFound": {
+        "title": "Entrada não encontrada",
+        "description": "Esta entrada não existe no cofre deste usuário."
+      },
+      "forbidden": {
+        "title": "Sem permissão",
+        "description": "O seu perfil atual não permite a supervisão."
+      }
+    },
+    "recalculate": {
+      "title": "Recalcular avaliações",
+      "description": "Reavalia a força das senhas de todos os usuários. Entradas na lixeira ficam de fora.",
+      "action": "Recalcular",
+      "running": "Recalculando…",
+      "confirm": {
+        "title": "Recalcular as avaliações?",
+        "description": "O recálculo decifra os cofres de todos os usuários para reavaliar cada senha. Nenhuma senha é exibida.",
+        "confirm": "Recalcular agora",
+        "cancel": "Cancelar"
+      },
+      "done_one": "{{count}} entrada reavaliada.",
+      "done_other": "{{count}} entradas reavaliadas.",
+      "forbidden": "Seu perfil não permite o recálculo. Nada foi feito.",
+      "unauthorized": "Não foi possível confirmar a sua sessão agora e nada foi feito. Tente de novo em instantes.",
+      "uncertain": "Não recebemos a confirmação do servidor: não dá para saber se o recálculo aconteceu. Repetir é seguro."
     }
   }
 }

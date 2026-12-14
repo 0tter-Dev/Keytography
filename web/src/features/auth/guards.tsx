@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { AccountChangeNotice } from './AccountChangeNotice'
 import { loginRedirectTarget, type LoginRedirectState } from './redirect'
 import { SessionLoading } from './SessionLoading'
 import { settleRefresh } from './session'
 import { isSessionActive, useSessionStore } from './session-store'
+import { useCurrentUser } from './use-current-user'
 
 /** Maior atraso que `setTimeout` aceita (~24,8 dias). */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
@@ -55,6 +57,25 @@ export function RequireAuth() {
       <Outlet />
     </>
   )
+}
+
+/**
+ * Rotas só do `Admin`, dentro de `RequireAuth`. O controle de acesso é da API (403); aqui a tela só
+ * reflete o perfil de `GET /auth/me`. Perfil ainda desconhecido não é `Member` nem `Admin`: espera,
+ * sem redirecionar e sem montar a área. Se a conta deixa de ser `Admin`, a área sai.
+ */
+export function RequireAdmin() {
+  const { t } = useTranslation()
+  const { data: user } = useCurrentUser()
+
+  if (!user) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {t('supervision.checkingProfile')}
+      </p>
+    )
+  }
+  return user.role === 'Admin' ? <Outlet /> : <Navigate to="/" replace />
 }
 
 /** Telas só para quem ainda não entrou (login, registro, esqueci a senha). */

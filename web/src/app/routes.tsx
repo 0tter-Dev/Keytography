@@ -2,13 +2,16 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
-import { GuestOnly, RequireAuth } from '@/features/auth/guards'
+import { GuestOnly, RequireAdmin, RequireAuth } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
 import { SettingsPage } from '@/features/account/SettingsPage'
 import { HealthPage } from '@/features/health/HealthPage'
+import { SupervisedEntryPage } from '@/features/supervision/SupervisedEntryPage'
+import { SupervisedVaultPage } from '@/features/supervision/SupervisedVaultPage'
+import { SupervisionPage } from '@/features/supervision/SupervisionPage'
 import { EditEntryPage } from '@/features/vault/EditEntryPage'
 import { EntryDetailPage } from '@/features/vault/EntryDetailPage'
 import { NewEntryPage } from '@/features/vault/NewEntryPage'
@@ -48,6 +51,15 @@ export const routes: RouteObject[] = [
           { path: 'vault/trash', element: <TrashPage /> },
           { path: 'vault/:id', element: <EntryDetailPage /> },
           { path: 'vault/:id/edit', element: <EditEntryPage /> },
+          {
+            path: 'supervision',
+            element: <RequireAdmin />,
+            children: [
+              { index: true, element: <SupervisionPage /> },
+              { path: ':userId', element: <SupervisedVaultPage /> },
+              { path: ':userId/entries/:entryId', element: <SupervisedEntryPage /> },
+            ],
+          },
         ],
       },
     ],

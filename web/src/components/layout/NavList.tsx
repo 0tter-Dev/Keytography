@@ -1,17 +1,21 @@
-import { Home, Settings, Vault, type LucideIcon } from 'lucide-react'
+import { Eye, Home, Settings, Vault, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useSessionStore } from '@/features/auth/session-store'
 import { cn } from '@/lib/utils'
 
 type NavItem = {
-  key: 'home' | 'vault' | 'settings'
+  key: 'home' | 'vault' | 'supervision' | 'settings'
   icon: LucideIcon
   to: string
+  /** Só aparece para quem a API diz ser `Admin` (o controle de acesso em si é da API). */
+  adminOnly?: boolean
 }
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', icon: Home, to: '/' },
   { key: 'vault', icon: Vault, to: '/vault' },
+  { key: 'supervision', icon: Eye, to: '/supervision', adminOnly: true },
   { key: 'settings', icon: Settings, to: '/settings' },
 ]
 
@@ -26,11 +30,12 @@ type NavListProps = {
 
 export function NavList({ collapsed = false, onNavigate }: NavListProps) {
   const { t } = useTranslation()
+  const isAdmin = useSessionStore((state) => state.user?.role === 'Admin')
 
   return (
     <nav aria-label={t('nav.label')}>
       <ul className="flex flex-col gap-1">
-        {NAV_ITEMS.map(({ key, icon: Icon, to }) => {
+        {NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map(({ key, icon: Icon, to }) => {
           const label = <span className={cn(collapsed && 'sr-only')}>{t(`nav.${key}`)}</span>
 
           return (

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Card, CardTitle } from '@/components/ui/card'
 import type { CurrentUser } from '@/features/auth/session-store'
+import { CopyButton } from '@/features/vault/CopyButton'
 
 /** Dados da conta (`GET /auth/me`), somente leitura. */
 export function ProfileCard({ user }: { user: CurrentUser | null }) {
@@ -28,6 +29,14 @@ export function ProfileCard({ user }: { user: CurrentUser | null }) {
               <dd className="break-words">{value}</dd>
             </div>
           ))}
+          {/* O `Admin` precisa deste ID para supervisionar o cofre: não há diretório de usuários. */}
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-sm text-muted-foreground">{t('settings.profile.accountId')}</dt>
+            <dd className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 break-all">{user.id}</span>
+              <CopyButton what={t('settings.profile.accountId')} value={user.id} />
+            </dd>
+          </div>
         </dl>
       ) : (
         <p role="status" className="text-sm text-muted-foreground">
