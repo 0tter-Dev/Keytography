@@ -1,6 +1,6 @@
 ---
 id: keytography-013
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -10,18 +10,21 @@ sequence: 13
 depends_on: [keytography-008, keytography-009, keytography-010, keytography-017]
 authorized_capabilities:
   - docs/capabilities/web-interface/README.md
+  - docs/capabilities/authentication-and-users/README.md
 decision_records:
   - docs/decisions/ADR-0001-vault-encryption-and-recovery.md
   - docs/decisions/ADR-0003-retroactive-evaluation-bulk-recovery-decrypt.md
   - docs/decisions/ADR-0006-backend-managed-sessions.md
   - docs/decisions/ADR-0007-web-client-secret-handling.md
 validation:
-  - "dotnet build e dotnet test"
-  - "web/: npm test, lint, format:check e build"
+  - "dotnet test: 194 testes passando"
+  - "web/: npm test (532 testes), lint, format:check e build sem erros; api:types sem diferença"
   - "verificação manual contra a API local com banco descartável, como Admin e como Member"
 documentation_updates:
   - README.md
+  - docs/capabilities/authentication-and-users/README.md
   - docs/capabilities/web-interface/README.md
+  - docs/decisions/ADR-0007-web-client-secret-handling.md
   - docs/guides/running-locally.md
   - docs/guides/web-frontend-conventions.md
   - docs/STATUS.md
@@ -77,6 +80,11 @@ O painel completo (diretório de usuários, métricas e saúde do sistema) segue
 ## Approval
 
 Aprovado pelo usuário em 2026-12-14, depois da revisão do plano contra o código atual: "Concordo com suas recomendações, atualize o plano `013`, subimos como PR de documentação e já pode deixar o plano ativo, na sequência do merge dele já o implementaremos". As recomendações aprovadas: mostrar o ID da conta em Configurações; senha de terceiro oculta, com revelar e copiar; confirmação antes do recálculo; acesso do `Admin` sem trilha de auditoria e perfil antigo aceito até o token vencer, como limitações. A aprovação cobre o plano, incluindo `Invariants And Failure Modes`, `Known Limitations` e a leitura e atualização das capabilities de `authorized_capabilities`; o texto final dessas seções é revisado pelo usuário no PR que ativa o plano.
+
+## Implementation Clarifications
+
+- **2026-12-14, capability de autenticação:** `docs/capabilities/authentication-and-users/README.md` entrou em `authorized_capabilities`, para leitura e atualização, porque o ID da conta aparece nas configurações e a supervisão é uma permissão descrita ali. Aprovado pelo usuário: "Autorizo, inclua a capability no plano junto do próximo PR já com a implementação do `013`".
+- **2026-12-14, política de cache de terceiros no ADR:** a invariante 4 (listas e detalhe de outro usuário fora do cache) foi registrada como item 10 do [ADR-0007](../../decisions/ADR-0007-web-client-secret-handling.md), cujo item 2 trata as listas do cofre próprio como dado sem segredo. A regra é a invariante aprovada com o plano; a redação da emenda no ADR é nova e é revisada no PR da entrega.
 
 ## Acceptance Criteria
 
@@ -136,24 +144,32 @@ Aprovadas pelo usuário em 2026-12-14, na revisão do plano. As das corridas for
 
 ## Verification Matrix
 
-| Invariante ou critério | Teste (nome definido na implementação) | Prova de que o teste falha sem o comportamento |
+| Invariante ou critério | Teste (`supervision.test.tsx`, salvo indicação) | Mutação aplicada, com o teste observado falhando |
 | --- | --- | --- |
-| `403` do servidor para `Member` | `dotnet test`: `Member` lê lista e detalhe de outro | mutação: remover a exigência de role do grupo de supervisão |
-| Acesso pelo perfil da API | rota e navegação com `/auth/me` `Member` e `Admin` | mutação: não conferir o perfil |
-| Perfil desconhecido | `/auth/me` pendente: sem redirecionar e sem chamada | mutação: tratar desconhecido como `Member` ou como `Admin` |
-| Somente leitura | teste que registra os métodos chamados pela área | mutação: acrescentar um controle de excluir |
-| Sem cache de terceiros | cache vazio depois de sair da tela | mutação: remover o `gcTime: 0` |
-| Senha oculta por padrão | detalhe aberto sem valor visível | mutação: iniciar revelada |
-| Perder o perfil ou trocar de conta | tela montada e `/auth/me` devolve `Member` ou outra conta | mutação: manter a área aberta |
-| Recálculo confirmado e único | sem confirmação não há `POST`; duplo disparo faz um só | mutação: remover a confirmação e a trava |
-| Recálculo sem resposta | rede ou `5xx`: mensagem de dúvida, sem reenvio | mutação: mostrar sucesso, ou repetir |
-| ID e mensagens | mal formado, inexistente, cofre vazio | mutação: juntar as mensagens, chamar com ID inválido |
-| ID da conta nas configurações | perfil mostra e copia o ID de `/auth/me` | mutação: remover o campo |
+| `403` do servidor para `Member` | `Member_cannot_read_another_users_vault_via_supervision_endpoint` (`VaultEntriesTests`) | grupo de supervisão sem a exigência de role |
+| Acesso pelo perfil da API | "acesso por perfil": `Member` nos três endereços; `Admin` vê item e área | guarda sem conferir o perfil; item de navegação sem filtro |
+| Perfil desconhecido | "enquanto o perfil não é conhecido…" | desconhecido tratado como `Member` e como `Admin` |
+| Somente leitura | "…usando só GET" e "o detalhe não oferece nenhum controle…" | botão de excluir acrescentado |
+| Sem cache de terceiros | "sair da tela apaga a lista e o detalhe do cache" | `gcTime: 0` removido da lista e do detalhe |
+| Senha oculta por padrão | "a senha vem oculta…" | revelar iniciando ligado |
+| Perder o perfil ou trocar de conta | "com o detalhe aberto, quando a pessoa…" | guarda sem conferir o perfil (derruba o caso de perda do perfil; a troca de conta e o fim da sessão vêm do mecanismo do `017`, sem mutação própria nesta entrega) |
+| `403` numa tela aberta | "um 403 depois de carregar … tira o dado da tela" | `403` ignorado na lista e no detalhe |
+| Recálculo confirmado | "só envia depois da confirmação" | envio direto pelo primeiro botão |
+| Recálculo único | "dois disparos…" e "em voo, o botão fica desabilitado…" | sem a trava de envio; sem a trava entre telas |
+| Recálculo sem resposta | "com … não afirma nada e não reenvia" | dúvida exibida como sucesso; repetição automática; resposta sem número aceita |
+| Recálculo recusado ou de sessão encerrada | "um 403 diz que nada foi feito" e "se a sessão termina…" | `403` tratado como dúvida; fim de sessão ignorado |
+| ID e mensagens | "mensagens" | cada validação de ID removida; cofre vazio tratado como usuário inexistente |
+| ID da conta nas configurações | "ID da conta nas configurações" | campo removido |
+
+Uma mutação sobreviveu: retirar a `key` do detalhe supervisionado não deixava a senha revelada passar para outra entrada, porque a troca passa pelo carregamento (nada fica em cache). A `key` era redundante e foi removida; o teste continua.
 
 ## Documentation Updates
 
 - `docs/capabilities/web-interface/README.md`: área de supervisão implementada, ID da conta nas configurações, limitações, e o painel completo como evolução futura.
-- `README.md` (raiz): Current Scope passa a listar a supervisão mínima do `Admin` na interface web, mantendo o painel completo fora do escopo atual; Quick Start e Stack: constatação deliberada de que não mudam.
+- `docs/capabilities/authentication-and-users/README.md`: como o `Admin` consulta um cofre pela interface e onde o usuário encontra o próprio ID.
+- `docs/decisions/ADR-0007-web-client-secret-handling.md`: item 10, dados de outro usuário.
+- `docs/reference/openapi.json` e `web/src/api/schema.d.ts`: a API não mudou.
+- `README.md` (raiz): Current Scope passa a listar a supervisão mínima do `Admin` na interface web, mantendo o painel completo fora do escopo atual; O Quick Start teve só a correção da frase que ainda dava a geração de senha e as telas de conta como em desenvolvimento, além de citar a supervisão; os comandos não mudam, e a Stack também não.
 - `docs/guides/running-locally.md`: roteiro de verificação da supervisão com duas contas.
 - `docs/guides/web-frontend-conventions.md`: como proteger uma rota por perfil.
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.

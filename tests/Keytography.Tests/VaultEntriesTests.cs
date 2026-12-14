@@ -163,6 +163,25 @@ public class VaultEntriesTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, deleteAttempt.StatusCode);
     }
 
+    [Fact]
+    public async Task Member_cannot_read_another_users_vault_via_supervision_endpoint()
+    {
+        // Primeiro usuario registrado vira Admin; os dois seguintes sao Members.
+        await AuthenticatedClientAsync("admin", "admin@example.com", "supersecret1");
+        var ownerClient = await AuthenticatedClientAsync("heidi", "heidi@example.com", "supersecret1");
+        var (ownerId, _) = await GetLastRegisteredUserAsync(ownerClient);
+        var createResponse = await ownerClient.PostAsJsonAsync("/vault/entries",
+            new CreateVaultEntryRequest("Privado", null, "secret", null));
+        var created = await createResponse.Content.ReadFromJsonAsync<VaultEntryDetailResponse>(JsonOptions);
+        var memberClient = await AuthenticatedClientAsync("ivan", "ivan@example.com", "supersecret1");
+
+        var listResponse = await memberClient.GetAsync($"/vault/users/{ownerId}/entries");
+        var detailResponse = await memberClient.GetAsync($"/vault/users/{ownerId}/entries/{created!.Id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, listResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, detailResponse.StatusCode);
+    }
+
     private static async Task<(Guid UserId, string Login)> GetLastRegisteredUserAsync(HttpClient client)
     {
         var me = await client.GetFromJsonAsync<Keytography.Api.Auth.MeResponse>("/auth/me", JsonOptions);
