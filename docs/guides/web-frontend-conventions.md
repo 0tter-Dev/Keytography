@@ -16,7 +16,9 @@ Não instalamos biblioteca "para o futuro". Cada uma entra no plano cujo código
 
 | Biblioteca | Entra em |
 | --- | --- |
-| Motion (animações de transição), `@formkit/auto-animate` (listas), `cmdk` (command palette) | `keytography-014` (ou antes, se um plano anterior realmente precisar) |
+| `cmdk` (busca rápida) | `keytography-019` |
+
+**Não adotadas** (decisão de 2026-12-16): Motion e `@formkit/auto-animate`; as transições da interface são em CSS.
 
 ## Estrutura de pastas (`web/src`)
 
