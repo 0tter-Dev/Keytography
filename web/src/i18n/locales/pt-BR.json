@@ -64,6 +64,24 @@
       "pink": "Rosa"
     }
   },
+  "search": {
+    "button": "Buscar",
+    "title": "Buscar no seu cofre",
+    "label": "Buscar por título ou login",
+    "placeholder": "Título ou login",
+    "results": "Entradas encontradas",
+    "close": "Fechar busca",
+    "empty": "Seu cofre ainda não tem entradas.",
+    "noResults": "Nenhuma entrada encontrada."
+  },
+  "shortcuts": {
+    "title": "Atalhos de teclado",
+    "description": "Vale para este navegador, para qualquer conta que o use.",
+    "search": "Abrir a busca",
+    "newEntry": "Nova entrada (fora da supervisão)",
+    "singleKeys": "Atalhos de uma tecla (/ e n)",
+    "singleKeysHint": "Eles não funcionam enquanto você digita, com uma janela aberta ou nas telas de criar e editar. {{chord}} continua valendo com eles desligados."
+  },
   "auth": {
     "backToLogin": "Voltar para o login",
     "fields": {
