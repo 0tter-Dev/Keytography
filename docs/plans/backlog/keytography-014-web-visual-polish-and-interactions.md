@@ -35,7 +35,7 @@ Fechar a fase da interface web com uma passada transversal sobre o que foi const
 
 Cada plano anterior já entrega estilo básico. Este é a consolidação, em vez de polimento disperso plano a plano.
 
-Revisado em 2026-12-16 contra o código atual. A busca rápida e os atalhos viraram o [keytography-019](../active/keytography-019-web-quick-search-and-shortcuts.md), que vem antes. A revisão encontrou pendências que planos anteriores empurraram para cá e não estavam no escopo (tela de endereço inexistente, foco no erro depois do envio, borda dos campos, título longo); que o sucesso ao salvar uma entrada não tem aviso, enquanto os erros já aparecem na própria tela; que não há o que justifique bibliotecas de animação; e que "paleta de cores final" não era verificável (o [guia de identidade](../../guides/identity.md) a deixa para um trabalho de design futuro).
+Revisado em 2026-12-16 contra o código atual. A busca rápida e os atalhos viraram o [keytography-019](../review/keytography-019-web-quick-search-and-shortcuts.md), que vem antes. A revisão encontrou pendências que planos anteriores empurraram para cá e não estavam no escopo (tela de endereço inexistente, foco no erro depois do envio, borda dos campos, título longo); que o sucesso ao salvar uma entrada não tem aviso, enquanto os erros já aparecem na própria tela; que não há o que justifique bibliotecas de animação; e que "paleta de cores final" não era verificável (o [guia de identidade](../../guides/identity.md) a deixa para um trabalho de design futuro).
 
 ## Scope
 
@@ -63,7 +63,7 @@ O que a conferência encontrar e couber nesses critérios é corrigido no mesmo 
 ## Out Of Scope
 
 - Qualquer funcionalidade nova de domínio.
-- Busca rápida e atalhos ([keytography-019](../active/keytography-019-web-quick-search-and-shortcuts.md)).
+- Busca rápida e atalhos ([keytography-019](../review/keytography-019-web-quick-search-and-shortcuts.md)).
 - Paleta de cores final e redesenho da identidade visual.
 - Bibliotecas de animação (`motion`, `@formkit/auto-animate`).
 - Divisão do bundle por rota.

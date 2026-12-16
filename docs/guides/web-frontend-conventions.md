@@ -12,11 +12,7 @@ React 19 + TypeScript (modo `strict`) + Vite, Tailwind CSS v4, componentes no es
 
 ### Dependências: só entram no plano que as usa
 
-Não instalamos biblioteca "para o futuro". Cada uma entra no plano cujo código a consome, para evitar conflitos, peso extra e configuração ociosa. React Hook Form + Zod (com `@hookform/resolvers`) entraram em `keytography-008`, com as telas de autenticação; as demais ainda aguardam:
-
-| Biblioteca | Entra em |
-| --- | --- |
-| `cmdk` (busca rápida) | `keytography-019` |
+Não instalamos biblioteca "para o futuro". Cada uma entra no plano cujo código a consome, para evitar conflitos, peso extra e configuração ociosa. React Hook Form + Zod (com `@hookform/resolvers`) entraram em `keytography-008`, com as telas de autenticação; `cmdk` entrou em `keytography-019`, com a busca rápida.
 
 **Não adotadas** (decisão de 2026-12-16): Motion e `@formkit/auto-animate`; as transições da interface são em CSS.
 
@@ -85,9 +81,20 @@ Observação: nos temas claros/escuros comuns, o `accent-ink` serve para ícones
 
 **Guarda:** `src/styles/contrast.test.ts` lê os valores reais de `styles/index.css` e falha se qualquer uma dessas garantias regredir (um destaque, tema ou limite alterado sem conferir contraste). Ao adicionar um destaque ou tema novo, o teste já o cobre se ele seguir o mesmo formato de tokens; o que o CSS calcula só em runtime (gamut/mapeamento) continua pedindo uma conferência visual no navegador, registrada no PR.
 
-As preferências de aparência (tema, destaque, cor do avatar e densidade) são persistidas em um único registro de `localStorage` (`keytography.appearance`, `features/theme/theme-store.ts`), e é **só isso** que o projeto grava no navegador; `index.html` aplica tema e destaque salvos antes do React montar, para não piscar o padrão. Se mudar a chave ou o formato, atualize os dois lados. Uma cor de avatar própria entra por `data-avatar-color` no elemento, que recalcula `--primary`/`--primary-foreground` só ali: não use `style` nem repita a fórmula.
+As preferências de interface (tema, destaque, cor do avatar, densidade e atalhos de uma tecla) são persistidas em um único registro de `localStorage` (`keytography.appearance`, `features/theme/theme-store.ts`), e é **só isso** que o projeto grava no navegador; `index.html` aplica tema e destaque salvos antes do React montar, para não piscar o padrão. Se mudar a chave ou o formato, atualize os dois lados. Uma cor de avatar própria entra por `data-avatar-color` no elemento, que recalcula `--primary`/`--primary-foreground` só ali: não use `style` nem repita a fórmula.
 
-**Preferência nova:** acrescente o campo no store com o valor padrão, inclua-o em `partialize`, valide-o em `merge` (campo a campo: inválido ou ausente não é aplicado) e ofereça-o em `AppearanceCard`. O registro é gravado inteiro, e `AppearanceController` o relê no evento `storage` para uma aba não desfazer a escolha de outra; uma preferência guardada fora dele precisaria do mesmo cuidado.
+**Preferência nova:** acrescente o campo no store com o valor padrão, inclua-o em `partialize`, valide-o em `merge` (campo a campo: inválido ou ausente não é aplicado) e ofereça-o no cartão correspondente de Configurações (`AppearanceCard` ou `ShortcutsCard`). O registro é gravado inteiro, e `AppearanceController` o relê no evento `storage` para uma aba não desfazer a escolha de outra; uma preferência guardada fora dele precisaria do mesmo cuidado.
+
+## Atalhos de teclado
+
+Os atalhos da área autenticada são decididos por uma função pura, `shortcutFor` (`features/quick-search/shortcuts.ts`), e ligados por `useShortcuts`, chamado pelo `AppShell`. Para acrescentar um:
+
+- decida-o em `shortcutFor` e cubra em `shortcuts.test.ts`; um só ouvinte de teclado, sem `keydown` espalhado por tela;
+- **atalho de uma tecla** respeita a preferência que o desliga (WCAG 2.1.4) e não dispara em campos, com diálogo ou gaveta abertos, nem nas telas de criar e editar; liste-o no `ShortcutsCard`;
+- o ouvinte reconhece um diálogo aberto pelo `role="dialog"`/`"alertdialog"`: diálogos novos usam `components/ui/dialog` ou `sheet`;
+- quando o atalho age, ele impede a ação padrão do navegador; tecla repetida e composição de texto (IME) são ignoradas.
+
+Nos testes, `test/setup.ts` simula `ResizeObserver` e `scrollIntoView`, que o `cmdk` usa e o jsdom não implementa.
 
 ## Internacionalização
 
