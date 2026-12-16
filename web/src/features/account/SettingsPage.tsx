@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/features/auth/use-current-user'
+import { AppearanceCard } from '@/features/theme/AppearanceCard'
 import { ChangePasswordForm } from './ChangePasswordForm'
 import { LogoutAllCard } from './LogoutAllCard'
 import { ProfileCard } from './ProfileCard'
 
-/** Configurações da conta: perfil (somente leitura), troca de senha e sessões. */
+/** Configurações: perfil (somente leitura), aparência, troca de senha e sessões. */
 export function SettingsPage() {
   const { t } = useTranslation()
   const { data: user } = useCurrentUser()
@@ -16,6 +17,7 @@ export function SettingsPage() {
         <p className="text-sm text-muted-foreground">{t('settings.description')}</p>
       </div>
       <ProfileCard user={user} />
+      <AppearanceCard login={user?.login} />
       <ChangePasswordForm />
       <LogoutAllCard />
     </div>

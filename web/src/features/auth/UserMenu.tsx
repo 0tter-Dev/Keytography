@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { UserAvatar } from '@/features/theme/UserAvatar'
 import { cn } from '@/lib/utils'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { logoutSession } from './session'
 import { useCurrentUser } from './use-current-user'
 
 type UserMenuProps = {
-  /** Sidebar recolhida: só o botão de sair, com o login em `sr-only`. */
+  /** Sidebar recolhida: avatar acima do botão de sair, com o login em `sr-only`. */
   collapsed?: boolean
   onNavigate?: () => void
 }
@@ -35,7 +36,8 @@ export function UserMenu({ collapsed = false, onNavigate }: UserMenuProps) {
   })
 
   return (
-    <div className={cn('flex items-center gap-2', collapsed ? 'justify-center' : 'px-3')}>
+    <div className={cn('flex items-center gap-2', collapsed ? 'flex-col' : 'px-3')}>
+      {user && <UserAvatar login={user.login} />}
       {user && (
         <span
           className={cn('min-w-0 flex-1 truncate text-sm font-medium', collapsed && 'sr-only')}

@@ -87,14 +87,6 @@
   --destructive-foreground: oklch(1 0 0);
 
   /*
-   * Cor de texto sobre o destaque calculada pela luminosidade (não fixa): branco sobre destaque
-   * escuro, preto sobre destaque claro. O limiar 0.6 (L do OKLCH) é onde preto e branco têm o
-   * mesmo contraste; com ele os 9 destaques ficam >= 4.5:1 (WCAG AA) — medido no navegador.
-   */
-  --primary: var(--accent);
-  --primary-foreground: oklch(from var(--accent) clamp(0, (0.6 - l) * 1000, 1) 0 0);
-
-  /*
    * "Tinta" do destaque: o MESMO destaque escolhido (mesmo matiz e croma), com a luminosidade
    * limitada por tema (--ink-max-l) para nunca ficar apagado contra o fundo. Use `accent-ink`
    * (text-accent-ink, ring...) quando o destaque for traço sobre o fundo: foco, ícone, texto.
@@ -105,33 +97,54 @@
   --ring: var(--accent-ink);
 }
 
+/*
+ * Preenchimento de destaque e o texto sobre ele. A cor do texto é calculada pela luminosidade (não
+ * fixa): branco sobre destaque escuro, preto sobre destaque claro. O limiar 0.6 (L do OKLCH) é onde
+ * preto e branco têm o mesmo contraste; com ele os 9 destaques ficam >= 4.5:1 (WCAG AA) — medido no
+ * navegador. `[data-avatar-color]` repete a regra para recalculá-la com a cor do avatar.
+ */
+:root,
+[data-avatar-color] {
+  --primary: var(--accent);
+  --primary-foreground: oklch(from var(--accent) clamp(0, (0.6 - l) * 1000, 1) 0 0);
+}
+
 /* ---------- Cores de destaque (independentes do tema) ---------- */
 :root,
-:root[data-accent='green'] {
+:root[data-accent='green'],
+[data-avatar-color='green'] {
   --accent: oklch(0.72 0.19 150);
 }
-:root[data-accent='lime'] {
+:root[data-accent='lime'],
+[data-avatar-color='lime'] {
   --accent: oklch(0.86 0.22 125);
 }
-:root[data-accent='purple'] {
+:root[data-accent='purple'],
+[data-avatar-color='purple'] {
   --accent: oklch(0.62 0.22 300);
 }
-:root[data-accent='red'] {
+:root[data-accent='red'],
+[data-avatar-color='red'] {
   --accent: oklch(0.62 0.23 27);
 }
-:root[data-accent='blue'] {
+:root[data-accent='blue'],
+[data-avatar-color='blue'] {
   --accent: oklch(0.62 0.2 255);
 }
-:root[data-accent='light-blue'] {
+:root[data-accent='light-blue'],
+[data-avatar-color='light-blue'] {
   --accent: oklch(0.78 0.13 230);
 }
-:root[data-accent='orange'] {
+:root[data-accent='orange'],
+[data-avatar-color='orange'] {
   --accent: oklch(0.74 0.18 55);
 }
-:root[data-accent='yellow'] {
+:root[data-accent='yellow'],
+[data-avatar-color='yellow'] {
   --accent: oklch(0.9 0.18 100);
 }
-:root[data-accent='pink'] {
+:root[data-accent='pink'],
+[data-avatar-color='pink'] {
   --accent: oklch(0.72 0.22 350);
 }
 
