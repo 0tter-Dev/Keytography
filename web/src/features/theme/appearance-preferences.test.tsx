@@ -35,10 +35,16 @@ const avatars = (scope: ParentNode = document) =>
   Array.from(scope.querySelectorAll<HTMLElement>('[data-slot="avatar"]'))
 const record = () => JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY)!).state
 const preferences = () => {
-  const { theme, accent, avatarColor, density } = useAppearanceStore.getState()
-  return { theme, accent, avatarColor, density }
+  const { theme, accent, avatarColor, density, singleKeyShortcuts } = useAppearanceStore.getState()
+  return { theme, accent, avatarColor, density, singleKeyShortcuts }
 }
-const DEFAULTS = { theme: 'system', accent: 'green', avatarColor: null, density: 'list' }
+const DEFAULTS = {
+  theme: 'system',
+  accent: 'green',
+  avatarColor: null,
+  density: 'list',
+  singleKeyShortcuts: true,
+}
 
 /** O que uma recarga faz: memória no padrão e o registro que ficou gravado. */
 async function reload() {
@@ -187,8 +193,16 @@ describe('valor inválido e storage recusando', () => {
     ['avatarColor', 'brown'],
     ['avatarColor', 7],
     ['density', 'mosaic'],
+    ['singleKeyShortcuts', 'nao'],
+    ['singleKeyShortcuts', 0],
   ])('ignora %s = %j e aplica os demais campos', async (field, value) => {
-    const valid = { theme: 'dark', accent: 'blue', avatarColor: 'red', density: 'cards' }
+    const valid = {
+      theme: 'dark',
+      accent: 'blue',
+      avatarColor: 'red',
+      density: 'cards',
+      singleKeyShortcuts: false,
+    }
     localStorage.setItem(
       APPEARANCE_STORAGE_KEY,
       JSON.stringify({ state: { ...valid, [field]: value }, version: 0 }),
@@ -246,7 +260,13 @@ describe('duas abas', () => {
     await choose(appearance.theme, 'light')
 
     const writes = vi.spyOn(Storage.prototype, 'setItem')
-    const other = { theme: 'dark', accent: 'pink', avatarColor: 'blue', density: 'table' }
+    const other = {
+      theme: 'dark',
+      accent: 'pink',
+      avatarColor: 'blue',
+      density: 'table',
+      singleKeyShortcuts: false,
+    }
     await otherTabWrites(other)
 
     expect(preferences()).toEqual(other)

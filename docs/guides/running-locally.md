@@ -235,6 +235,17 @@ Roteiro repetível (o usado na verificação manual do `keytography-018`), com u
 4. Com duas abas, mude o tema e o formato em uma: a outra acompanha sem recarregar.
 5. **Application → Local storage** tem só `keytography.appearance`.
 
+### Verificando a busca rápida e os atalhos
+
+Roteiro repetível (o usado na verificação manual do `keytography-019`), com um banco descartável, uma conta verificada e algumas entradas, uma delas com acento no título e outra com título e login longos sem espaços:
+
+1. Na tela inicial, abra a busca com **Ctrl+K** (Cmd+K no macOS), com **`/`** e com o botão **Buscar**: o foco vai para o campo, sem a tecla do atalho digitada; `Esc` fecha e devolve o foco.
+2. Digite o título sem o acento e em maiúsculas: a entrada aparece. Use as setas e Enter: o detalhe abre e a busca fecha.
+3. Em 375 e 1280 px, busque a entrada longa: sem rolagem horizontal. No celular, o botão fica na barra superior; com a barra lateral recolhida, é o ícone de lupa.
+4. Aperte **`n`** fora de um campo: abre **Nova entrada**. Ali, digite `n/` no título (é texto), saia do campo e aperte `/` e `n`: nada acontece; Ctrl+K abre a busca.
+5. Em **Configurações**, desligue **Atalhos de uma tecla** com outra aba aberta na mesma tela: a outra acompanha; `/` e `n` não fazem nada e Ctrl+K continua.
+6. **Application → Local storage** tem só `keytography.appearance`, sem o texto buscado.
+
 **Scripts úteis (em `web/`):**
 
 | Comando | O que faz |

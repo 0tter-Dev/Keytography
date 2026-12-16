@@ -17,6 +17,7 @@ describe('useAppearanceStore', () => {
       accent: 'orange',
       avatarColor: null,
       density: 'list',
+      singleKeyShortcuts: true,
     })
   })
 

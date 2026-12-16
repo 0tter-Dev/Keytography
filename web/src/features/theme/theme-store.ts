@@ -19,6 +19,8 @@ type Preferences = {
   /** `null`: o avatar acompanha a cor de destaque. */
   avatarColor: Accent | null
   density: VaultDensity
+  /** Atalhos `/` e `n`, que podem ser desligados (WCAG 2.1.4). */
+  singleKeyShortcuts: boolean
 }
 
 type AppearanceState = Preferences & {
@@ -26,6 +28,7 @@ type AppearanceState = Preferences & {
   setAccent: (accent: Accent) => void
   setAvatarColor: (avatarColor: Accent | null) => void
   setDensity: (density: VaultDensity) => void
+  setSingleKeyShortcuts: (singleKeyShortcuts: boolean) => void
 }
 
 /**
@@ -45,7 +48,7 @@ const safeStorage: StateStorage = {
   removeItem: (name) => localStorage.removeItem(name),
 }
 
-/** Preferências de aparência deste navegador, persistidas em localStorage (sem backend). */
+/** Preferências de interface deste navegador (aparência e atalhos), em localStorage (sem backend). */
 export const useAppearanceStore = create<AppearanceState>()(
   persist(
     (set) => ({
@@ -53,24 +56,27 @@ export const useAppearanceStore = create<AppearanceState>()(
       accent: DEFAULT_ACCENT,
       avatarColor: null,
       density: DEFAULT_DENSITY,
+      singleKeyShortcuts: true,
       setTheme: (theme) => set({ theme }),
       setAccent: (accent) => set({ accent }),
       setAvatarColor: (avatarColor) => set({ avatarColor }),
       setDensity: (density) => set({ density }),
+      setSingleKeyShortcuts: (singleKeyShortcuts) => set({ singleKeyShortcuts }),
     }),
     {
       name: APPEARANCE_STORAGE_KEY,
       storage: createJSONStorage(() => safeStorage),
-      partialize: ({ theme, accent, avatarColor, density }) => ({
+      partialize: ({ theme, accent, avatarColor, density, singleKeyShortcuts }) => ({
         theme,
         accent,
         avatarColor,
         density,
+        singleKeyShortcuts,
       }),
       // Campo a campo: o que for inválido ou faltar no registro não é aplicado.
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<Preferences>
-        const { avatarColor } = stored
+        const { avatarColor, singleKeyShortcuts } = stored
         return {
           ...current,
           theme: isThemePreference(stored.theme) ? stored.theme : current.theme,
@@ -78,6 +84,10 @@ export const useAppearanceStore = create<AppearanceState>()(
           avatarColor:
             avatarColor === null || isAccent(avatarColor) ? avatarColor : current.avatarColor,
           density: isDensity(stored.density) ? stored.density : current.density,
+          singleKeyShortcuts:
+            typeof singleKeyShortcuts === 'boolean'
+              ? singleKeyShortcuts
+              : current.singleKeyShortcuts,
         }
       },
     },

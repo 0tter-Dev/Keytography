@@ -26,6 +26,14 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-accent')
 })
 
+// jsdom não calcula layout: a lista da busca (`cmdk`) usa estas duas APIs.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Element.prototype.scrollIntoView ??= () => {}
+
 // jsdom não implementa matchMedia; por padrão simulamos "sistema = claro". Atribuído direto, e não
 // com `vi.stubGlobal`, para sobreviver ao `vi.unstubAllGlobals()` dos testes.
 window.matchMedia ??= (query: string): MediaQueryList =>

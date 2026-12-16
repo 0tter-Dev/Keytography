@@ -12,6 +12,10 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { UserMenu } from '@/features/auth/UserMenu'
+import { QuickSearch } from '@/features/quick-search/QuickSearch'
+import { SearchButton } from '@/features/quick-search/SearchButton'
+import { useQuickSearch } from '@/features/quick-search/use-quick-search'
+import { useShortcuts } from '@/features/quick-search/use-shortcuts'
 import { cn } from '@/lib/utils'
 import { Emblem, Wordmark } from './Brand'
 import { NavList } from './NavList'
@@ -24,6 +28,8 @@ export function AppShell() {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const search = useQuickSearch()
+  useShortcuts({ searchOpen: search.open, onSearch: search.show })
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
@@ -55,6 +61,7 @@ export function AppShell() {
           </SheetContent>
         </Sheet>
         <Wordmark />
+        <SearchButton compact className="ml-auto" onClick={search.show} />
       </header>
 
       <aside
@@ -66,6 +73,11 @@ export function AppShell() {
         <div className={cn('flex items-center px-1', collapsed ? 'justify-center' : 'px-3')}>
           {collapsed ? <Emblem /> : <Wordmark />}
         </div>
+        <SearchButton
+          compact={collapsed}
+          className={cn(collapsed && 'self-center')}
+          onClick={search.show}
+        />
         <NavList collapsed={collapsed} />
         <div className="mt-auto flex flex-col gap-2">
           <UserMenu collapsed={collapsed} />
@@ -84,6 +96,12 @@ export function AppShell() {
       <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-8">
         <Outlet />
       </main>
+
+      <QuickSearch
+        open={search.open}
+        onClose={search.close}
+        onCloseAutoFocus={search.restoreFocus}
+      />
     </div>
   )
 }

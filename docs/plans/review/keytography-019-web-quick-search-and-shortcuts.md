@@ -1,6 +1,6 @@
 ---
 id: keytography-019
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -111,20 +111,45 @@ Modos de falha:
 - Sem paginação: a busca carrega e lista todas as entradas, como a lista do cofre.
 - O navegador ou uma extensão pode reservar Ctrl/Cmd+K; o botão "Buscar" continua disponível.
 
+## Implementation Clarifications
+
+Registradas na implementação (2026-12-16), dentro do escopo aprovado; a revisão do PR é a aprovação delas:
+
+1. **Ctrl/Cmd+K com a busca aberta** não faz nada além de impedir a ação do navegador; os atalhos de navegação do `cmdk` (Ctrl+K, J, N, P) foram desligados para não moverem a seleção. Com outro diálogo aberto, a tecla fica com o navegador.
+2. **`n` e `/`:** `N` por Caps Lock vale e Shift+N não; `AltGr` não conta como modificador; com o foco em caixa de marcação, botão ou link, o atalho vale (não são campos de texto).
+3. **A busca também fecha ao navegar**, inclusive com voltar e avançar do navegador, e não reabre.
+4. **A preferência** é o campo `singleKeyShortcuts` do registro `keytography.appearance`.
+5. **Observado fora do escopo:** a barra lateral e a barra superior rolam com a página, então em uma lista longa o botão "Buscar" sai da vista (os atalhos continuam). É o layout anterior a este plano; cabe à conferência de responsividade do `keytography-014`.
+
 ## Verification Matrix
 
-| Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
+Cada mutação foi aplicada, um teste falhou e o código foi restaurado (51 mutações).
+
+| Invariante ou critério | Teste | Mutações que o teste pegou |
 | --- | --- | --- |
-| Só a lista do cofre | chamadas feitas com a busca aberta | mutação: buscar o detalhe dos resultados |
-| Nada é guardado | storage, URL e título depois de buscar | mutação: guardar o texto digitado |
-| Troca de conta e sessão encerrada | busca aberta durante a troca | mutação: não reiniciar a busca por conta |
-| Atalhos ignoram campos, diálogos e formulários | teclado em cada contexto | mutação: remover cada checagem, uma a uma |
-| Supervisão sem `n` | teclado nas telas de supervisão | mutação: remover a checagem da rota |
-| Preferência desligada, inválida e entre abas | testes da preferência | mutação: ignorar a preferência; aceitar valor inválido |
-| Repetição e IME | evento repetido e em composição | mutação: ignorar `repeat` e `isComposing` |
-| Filtro por título e login | entradas com acentos e duplicadas | mutação: filtrar pelo id; diferenciar acentos |
-| Estados da busca | carregando, erro, vazio, sem resultado | caso negativo para cada estado |
+| Abrir, fechar e foco | `quick-search.test.tsx` | sem foco no campo; não devolver o foco; atalhos do `cmdk` ligados |
+| Só a lista do cofre | `quick-search.test.tsx` | buscar o detalhe; pedir a lista sem abrir |
+| Nada é guardado | `quick-search.test.tsx` | guardar o texto digitado; não descartar ao fechar |
+| Troca de conta, sessão e navegação | `quick-search.test.tsx` | não amarrar à conta; reabrir ao voltar |
+| Atalhos ignoram campos, diálogos e formulários | `shortcuts.test.ts`, `quick-search.test.tsx` | cada tipo de campo; caixa de marcação como campo; não detectar diálogo; não informar busca aberta; formulários; supervisão |
+| Modificadores, repetição e IME | `shortcuts.test.ts` | Ctrl+Alt, Ctrl+Shift e Ctrl+Meta; ignorar a plataforma; Meta; AltGr; Shift+N; repetição; composição; tecla já tratada; não impedir o padrão |
+| Preferência desligada, inválida e gravada | `shortcuts.test.ts`, `quick-search.test.tsx`, `appearance-preferences.test.tsx` | ignorar a preferência; não gravar; aceitar valor inválido |
+| Filtro por título e login | `quick-search.test.tsx` | acentos ou maiúsculas contarem; sem `trim`; filtrar pelo id; ignorar o login; valor do item pelo título; filtro do `cmdk` |
+| Estados da busca | `quick-search.test.tsx` | sem carregando; sem erro; vazio igual a sem resultado |
 | Texto longo não estoura | navegador (o jsdom não calcula layout) | não se aplica |
+
+A sessão que expira leva ao login pela própria árvore de rotas: o teste cobre o comportamento, sem mutação neste plano.
+
+## Verificação manual
+
+Em 2026-12-16, API e interface locais, banco descartável apagado ao final; a conta e as entradas foram criadas pela API:
+
+- Ctrl+K, `/` (foco no campo, sem a barra digitada) e o botão na barra superior; setas e Enter; `Esc` devolvendo o foco.
+- Busca por `AGENCIA` achando "Agência Central"; entrada com título e login longos em 375 e 1280 px, sem rolagem horizontal.
+- `n` abrindo a criação; no formulário, `n/x` digitado como texto e `/` ignorado fora do campo.
+- Atalhos desligados em uma aba: a outra acompanhou; `n` e `/` ignorados e Ctrl+K abrindo a busca.
+- Botão de lupa na barra lateral recolhida; `localStorage` vazio depois de buscar e, depois de mudar a preferência, só `keytography.appearance`.
+- **Não verificado à mão:** Cmd+K no macOS, troca de conta e expiração de sessão (cobertos por teste).
 
 ## Documentation Updates
 
