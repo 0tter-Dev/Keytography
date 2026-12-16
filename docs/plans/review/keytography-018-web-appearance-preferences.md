@@ -1,6 +1,6 @@
 ---
 id: keytography-018
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -113,20 +113,44 @@ Modos de falha:
 - Preferências são por navegador, não por conta: contas que usam o mesmo navegador compartilham a aparência (aprovada em 2026-12-13).
 - Com o navegador recusando gravar, a escolha se perde ao recarregar e não chega às outras abas.
 
+## Implementation Clarifications
+
+Registradas na implementação (2026-12-16), dentro do escopo aprovado:
+
+1. **Só a gravação do storage precisou de tratamento.** A leitura recusada ou o registro corrompido já são capturados pela biblioteca de estado; o tratamento de leitura escrito a princípio sobreviveu à mutação e foi removido. O comportamento é o do invariante 3, com teste.
+2. **Na tabela, o link é o título** (não a linha inteira), sempre sublinhado.
+3. **Login sem nenhum caractere visível** (o backend o aceita): o avatar mostra um ícone.
+4. **Avatar na tela de configurações:** ao lado da escolha da cor, no cartão de aparência.
+5. **Ajuste no ambiente de teste:** o `matchMedia` simulado de `test/setup.ts` passa a sobreviver a `vi.unstubAllGlobals()`.
+6. **Observado fora do escopo:** em 375 px, um título longo sem espaços alarga a tela de detalhe da entrada (702 px medidos). É anterior a este plano e não é uma das quatro densidades; cabe à passada de responsividade do `keytography-014`. A lixeira e a supervisão não foram medidas.
+
 ## Verification Matrix
 
-| Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
+Cada mutação foi aplicada, o teste falhou e o código foi restaurado (26 mutações).
+
+| Invariante ou critério | Teste | Mutações que o teste pegou |
 | --- | --- | --- |
-| Tema e cor aplicam e persistem | teste da tela e do store | mutação: não gravar |
-| Avatar: iniciais, cor, menu | teste de componente, com login curto e com emoji | mutação: ignorar a cor escolhida; partir o emoji; não atualizar na troca de conta |
-| Só preferências em storage | varredura de `localStorage` depois de usar a tela | mutação: guardar o login |
-| Valor inválido | teste com valor inválido por campo | mutação: aceitar o valor lido |
-| Storage recusando | teste com `setItem` falhando | mutação: remover o tratamento |
-| Abas não se desfazem | teste com o evento `storage` de outra aba | mutação: não reler o registro |
-| Densidades: mesmos dados e destino | um teste por densidade | mutação: omitir o link ou uma entrada |
-| Lixeira não muda | teste da lixeira com densidade escolhida | mutação: aplicar a densidade nela |
-| Contraste do avatar | guarda de contraste (`contrast.test.ts`) | mutação: fixar uma cor de texto no avatar |
-| Texto longo não estoura | verificação manual em 375 px (o jsdom não calcula layout) | não se aplica: observação no navegador |
+| Tema e cor aplicam e persistem | `appearance-preferences.test.tsx`, `theme-store.test.ts` | não gravar; não gravar a densidade |
+| Avatar: iniciais, cor, menu | `initials.test.ts`, `appearance-preferences.test.tsx` | ignorar a cor; texto de cor fixa; não atualizar na troca de conta; partir o emoji; contar caracteres invisíveis; não empilhar com a barra recolhida |
+| Só preferências em storage | `appearance-preferences.test.tsx` | guardar o login |
+| Valor inválido, campo a campo | `appearance-preferences.test.tsx` | aceitar tema, destaque, cor de avatar ou densidade inválidos; ignorar a volta ao destaque |
+| Storage recusando gravar | `appearance-preferences.test.tsx` | gravar sem tratamento |
+| Abas não se desfazem | `appearance-preferences.test.tsx` | não ouvir a outra aba; reler por qualquer chave; gravar de volta (eco) |
+| Densidades: mesmos dados e destino | `vault-density.test.tsx` | tabela sem link; omitir uma entrada; cards iguais à lista; blocos com login; buscar de novo ao trocar |
+| Lixeira não muda | `vault-density.test.tsx` | aplicar a densidade nela |
+| Contraste do avatar | `contrast.test.ts` | não recalcular o texto no avatar; uma cor sem seletor de avatar |
+| Texto longo não estoura | navegador (o jsdom não calcula layout) | não se aplica |
+
+## Verificação manual
+
+Em 2026-12-16, API e interface locais, banco descartável apagado ao final; a conta e as entradas foram criadas por `curl`:
+
+- Quatro densidades em 375, 768 e 1280 px sem rolagem horizontal, com título e login longos.
+- Cor calculada do avatar nas 9 cores: texto preto, de 5,14:1 a 15,65:1; telas conferidas nos temas claro, claro de alto contraste, escuro e escuro de alto contraste.
+- Avatar acima do botão de sair com a barra recolhida e presente na gaveta.
+- Duas abas: tema e densidade mudados em uma apareceram na outra, sem perder as demais preferências.
+- `localStorage` só com `keytography.appearance`; `sessionStorage` vazio.
+- **Não verificado à mão:** o navegador recusando gravar (coberto por teste), a troca de conta e um login com emoji.
 
 ## Documentation Updates
 
