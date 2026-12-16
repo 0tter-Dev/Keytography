@@ -6,86 +6,135 @@ requires_pull_request: true
 expected_version_impact: minor
 actual_version_impact: pending
 priority: medium
-sequence: 14
-depends_on: [keytography-010, keytography-011, keytography-012, keytography-013, keytography-018]
+sequence: 20
+depends_on: [keytography-010, keytography-011, keytography-012, keytography-013, keytography-018, keytography-019]
 authorized_capabilities:
   - docs/capabilities/web-interface/README.md
 decision_records: []
-validation: []
-documentation_updates: []
+validation:
+  - "web/: npm test, lint, format:check e build"
+  - "dotnet test (governança documental)"
+  - "verificação manual no navegador: telas em 375, 768 e 1280 px, fluxos só pelo teclado e amostra de temas × cores"
+documentation_updates:
+  - README.md
+  - docs/capabilities/web-interface/README.md
+  - docs/guides/running-locally.md
+  - docs/guides/web-frontend-conventions.md
+  - docs/PROJECT-ARCHITECTURE.md
+  - docs/STATUS.md
+  - docs/ROADMAP.md
 ---
 
-# Polimento visual, responsividade e interação
+# Polimento visual, responsividade e acessibilidade
 
 ## Objective
 
-Consolidar a interface web construída em `keytography-007` a `013` e `018` com uma passada final de identidade visual, animações/microinterações, atalhos de teclado, e QA de responsividade — fechando o ciclo desta fase antes de a interface ser considerada pronta para consolidação.
+Fechar a fase da interface web com uma passada transversal sobre o que foi construído em `keytography-007` a `013`, `018` e `019`: corrigir os problemas de acessibilidade e de layout já conhecidos e conferir todas as telas com o mesmo olhar.
 
 ## Context
 
-Cada plano anterior já entrega estilo básico (nada fica sem estilo por padrão). Este plano é a consolidação cross-cutting: revisar todas as telas construídas com o mesmo olhar, em vez de polimento disperso plano a plano.
+Cada plano anterior já entrega estilo básico. Este é a consolidação, em vez de polimento disperso plano a plano.
+
+Revisado em 2026-12-16 contra o código atual. A busca rápida e os atalhos viraram o [keytography-019](../active/keytography-019-web-quick-search-and-shortcuts.md), que vem antes. A revisão encontrou pendências que planos anteriores empurraram para cá e não estavam no escopo (tela de endereço inexistente, foco no erro depois do envio, borda dos campos, título longo); que o sucesso ao salvar uma entrada não tem aviso, enquanto os erros já aparecem na própria tela; que não há o que justifique bibliotecas de animação; e que "paleta de cores final" não era verificável (o [guia de identidade](../../guides/identity.md) a deixa para um trabalho de design futuro).
 
 ## Scope
 
-- Paleta de cores final aplicada de forma consistente em todas as telas (ajustes sobre os tokens definidos em `keytography-007`, não uma reestruturação do sistema de tema).
-- Command palette (`cmdk`, atalho Cmd/Ctrl+K) para busca rápida de entradas de cofre por título/login.
-- Atalhos de teclado adicionais: `/` foca a busca, `n` cria nova entrada (quando aplicável ao contexto da tela).
-- Microinterações e transições (Framer Motion) em modais, toasts, e troca de tela; animações de entrada/saída/reordenação em listas (`@formkit/auto-animate`).
-- Toasts (`sonner`) para feedback de ações assíncronas (salvar, excluir, copiar, erro) em todas as telas que ainda não os usam de forma consistente.
-- QA de responsividade em breakpoints mobile/tablet/desktop para todas as telas de `keytography-008` a `013` e `018`.
-- Revisão de acessibilidade básica: navegação por teclado em todos os fluxos principais, contraste de texto nos 5 temas × 9 cores de destaque (validação amostral, não exaustiva).
-- Contraste da barra do indicador de força (`keytography-010`) contra a trilha `muted` nos temas claros: as faixas média (`bg-warning`) e forte (`bg-success`) ficam abaixo de 3:1 no tema claro (1,49 e 1,97) e no claro de alto contraste (1,63 e 2,16), medido na revisão do `010`; ajustar os tokens ou a trilha até 3:1 (WCAG 1.4.11) e cobrir com a guarda automática de contraste (`contrast.test.ts`).
+**Telas cobertas:** login, registro, verificação de e-mail, esqueci e redefinir senha; estado do sistema; cofre (lista nos quatro formatos, criar, editar, detalhe, histórico e lixeira); configurações; supervisão (entrada, lista e detalhe); endereço inexistente; a busca rápida; os diálogos, a gaveta e a barra lateral recolhida.
+
+**Correções conhecidas:**
+
+- **Endereço inexistente:** tela própria em `pt-BR` com um caminho de volta, no lugar da tela padrão do roteador, em inglês. O mesmo para um erro inesperado ao desenhar uma tela, sem mostrar detalhe técnico.
+- **Foco no erro:** depois de um envio recusado, o foco vai para o aviso de erro.
+- **Contraste da barra de força** (`keytography-010`) contra a trilha `muted` nos temas claros: as faixas média (`bg-warning`) e forte (`bg-success`) ficam abaixo de 3:1 no tema claro (1,49 e 1,97) e no claro de alto contraste (1,63 e 2,16), medido na revisão do `010`; ajustar os tokens ou a trilha até 3:1 (WCAG 1.4.11) e cobrir com a guarda automática de contraste (`contrast.test.ts`).
+- **Borda dos campos** de formulário e listas de escolha: pelo menos 3:1 contra o fundo em todos os temas, com a mesma guarda.
+- **Texto longo sem espaços:** título, login e nome de campo adicional quebram linha em todas as telas cobertas. Medido no detalhe da entrada (702 px em uma tela de 375 px); no detalhe e na lista da supervisão o problema é indicado pelo código, e a lixeira precisa ser conferida.
+- **Título da aba** por tela, com nome genérico (por exemplo, "Cofre · Keytography"): nunca o título, o login ou o identificador de uma entrada ou conta.
+- **Aviso de sucesso ao salvar** uma entrada (criar e editar). Os erros continuam no próprio formulário.
+
+**Passada de conferência:**
+
+- Responsividade em 375, 768 e 1280 px.
+- Teclado: todos os fluxos principais sem mouse, com o foco sempre visível e devolvido ao fechar um diálogo.
+- Contraste do texto sobre o destaque, em amostra dos 5 temas × 9 cores.
+- Animações: as existentes (diálogos e gaveta, em CSS) conferidas, inclusive com movimento reduzido. Se a conferência pedir uma transição nova, ela é em CSS.
+
+O que a conferência encontrar e couber nesses critérios é corrigido no mesmo plano; o que pedir funcionalidade nova vira proposta de outro plano.
 
 ## Out Of Scope
 
-- Qualquer funcionalidade nova de domínio (isso já foi todo construído nos planos anteriores).
+- Qualquer funcionalidade nova de domínio.
+- Busca rápida e atalhos ([keytography-019](../active/keytography-019-web-quick-search-and-shortcuts.md)).
+- Paleta de cores final e redesenho da identidade visual.
+- Bibliotecas de animação (`motion`, `@formkit/auto-animate`).
+- Divisão do bundle por rota.
+- Comportamento sem conexão e aviso de alterações não salvas.
 - i18n além de `pt-BR` (política já documentada para depois desta consolidação).
 
 ## Approval
 
 ## Acceptance Criteria
 
-- Abrir a command palette (Cmd/Ctrl+K) e buscar por título/login de uma entrada existente a encontra e permite navegar até ela.
-- Todas as ações assíncronas principais (salvar, excluir, copiar, gerar senha, trocar senha) mostram um toast de sucesso ou erro.
-- Todas as telas de `keytography-008` a `013` e `018` são utilizáveis sem quebra de layout em larguras mobile (ex.: 375px), tablet (ex.: 768px) e desktop (ex.: 1280px+).
-- Navegação completa de um fluxo principal (ex.: criar uma entrada de cofre) é possível só com teclado, sem mouse.
-- Uma amostra de combinações tema×cor de destaque (incluindo os dois modos de alto contraste) mantém o texto legível sobre os elementos de destaque.
+- Um endereço inexistente, com e sem sessão, mostra a tela própria em `pt-BR` com um caminho de volta; um erro ao desenhar uma tela não expõe detalhe técnico.
+- Depois de um envio recusado pela API, o foco está no aviso de erro.
+- As barras de força e as bordas dos campos atingem 3:1 nos 5 temas, conferidas por `contrast.test.ts`.
+- Nenhuma tela coberta tem rolagem horizontal em 375, 768 e 1280 px, inclusive com textos longos sem espaços.
+- Cada tela tem um título de aba próprio, sem dado do usuário.
+- Salvar uma entrada nova ou editada mostra um aviso de sucesso.
+- Registrar, entrar, criar uma entrada, copiar a senha, mover para a lixeira, restaurar e mudar uma preferência são possíveis só com o teclado.
+- Uma amostra de temas × cores (incluindo os dois de alto contraste) mantém o texto legível sobre os elementos de destaque.
+- O `README.md` da raiz reflete o estado real da interface web.
+- O CI permanece verde.
 
 ## Validation
 
-- Testes de componente cobrindo a command palette e os atalhos de teclado.
-- Verificação manual de responsividade nos três breakpoints citados, para cada tela construída nos planos anteriores.
-- Verificação manual de navegação por teclado em pelo menos um fluxo completo (criar entrada de cofre).
+- `npm test`, `lint`, `format:check` e `build` em `web/`; `dotnet test` para a governança documental.
+- Verificação manual no navegador, com banco descartável: cada tela coberta nos três tamanhos, os fluxos só pelo teclado e a amostra de temas × cores.
 - CI permanece verde.
 
 ## Invariants And Failure Modes
 
 *Rascunho: confirmar/ajustar na aprovação do plano.*
 
-- **Nenhum segredo nas novas superfícies:** a command palette indexa só título/login (nunca senha), não persiste busca em storage, e toasts/atalhos nunca carregam segredos.
-- **Atalhos não disparam em campos de texto** nem em diálogos de confirmação destrutiva.
-- **Movimento respeita `prefers-reduced-motion`**; nenhuma animação bloqueia a interação.
+Invariantes:
+
+- **Nenhum dado nas novas superfícies:** título de aba, tela de erro e avisos não levam segredo, título de entrada, login ou identificador.
+- **A tela de erro não expõe detalhe interno:** nem mensagem de exceção, nem pilha, nem resposta da API.
+- **O controle de acesso das rotas não muda:** a tela de endereço inexistente não revela o que existe na área autenticada ou de `Admin`.
+- **Movimento respeita `prefers-reduced-motion`;** nenhuma animação bloqueia a interação.
 - **Contraste e foco preservados** em todas as combinações tema × cor (a guarda `contrast.test` continua passando).
-- **Telas montadas não mostram dado de outra conta** depois da troca (a polidez não pode reintroduzir cache próprio).
+- **Telas montadas não mostram dado de outra conta** depois da troca (o polimento não pode reintroduzir cache próprio).
+
+Modos de falha:
+
+- Erro ao desenhar uma tela: tela genérica com caminho de volta, sem laço de erro.
+- Envio recusado mais de uma vez seguida: o foco volta ao aviso a cada vez.
+- Salvar que falha ou cuja resposta se perde: nenhum aviso de sucesso.
 
 ## Known Limitations
 
-- A validação de contraste e de responsividade é amostral, não exaustiva.
+- A verificação de contraste das telas e a de responsividade são amostrais, não exaustivas.
+- O bundle segue sem divisão por rota (cerca de 721 kB, 219 kB comprimido, com o aviso de tamanho no build), registrado como adiado em 2026-12-16.
+- Sem conexão, as telas continuam como hoje.
 
 ## Verification Matrix
 
 | Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
 | --- | --- | --- |
-| Palette não indexa senha | teste da palette com entradas que têm senha | mutação: incluir a senha no índice |
-| Atalhos ignoram campos de texto | teste de teclado em `input` | mutação: remover a checagem do alvo |
-| Movimento reduzido | teste com `matchMedia` reduzido | mutação: ignorar a preferência |
-| Contraste | `contrast.test.ts` existente | mutação já usada na guarda |
+| Endereço inexistente e erro ao desenhar | rota desconhecida e componente que lança | mutação: remover a rota curinga e o tratamento de erro |
+| Foco no erro | envio recusado | mutação: não mover o foco |
+| Contraste de barras e bordas | `contrast.test.ts` | mutação: voltar os tokens anteriores |
+| Título sem dado do usuário | título em cada rota | mutação: incluir o título da entrada |
+| Aviso ao salvar | sucesso e falha do envio | mutação: avisar também na falha |
+| Movimento reduzido | navegador (animações em CSS) | não se aplica |
+| Texto longo não estoura | navegador (o jsdom não calcula layout) | não se aplica |
 
 ## Documentation Updates
 
-- `docs/capabilities/web-interface/README.md`: `Current Status` para `implemented` — a interface web está funcionalmente completa para esta fase.
-- `README.md` (raiz): Quick Start e Current Scope finais, com a interface web como funcionalmente completa para esta fase.
-- `docs/STATUS.md`: refletir o novo status; marcar a interface web como concluída para esta fase.
+- `docs/capabilities/web-interface/README.md`: `Current Status` para `implemented` (a interface web funcionalmente completa para esta fase) e as limitações que restarem.
+- `README.md` (raiz): Quick Start e Current Scope finais desta fase.
+- `docs/guides/web-frontend-conventions.md`: regras de título de aba, foco em erro, contraste de bordas e barras, e quebra de texto longo.
+- `docs/guides/running-locally.md`: roteiro da conferência de telas.
 - `docs/PROJECT-ARCHITECTURE.md`: confirmar, na Architectural Direction, que a interface web está consolidada e que Mobile/Desktop (e i18n `en`/`es`) podem ser planejados a partir daqui.
+- `docs/STATUS.md` e `docs/ROADMAP.md`: refletir o novo status.
 
 ## Outcome
