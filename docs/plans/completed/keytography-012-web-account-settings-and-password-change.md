@@ -38,7 +38,7 @@ documentation_updates:
 
 ## Objective
 
-Entregar a tela de configurações de conta com o que envolve segurança: perfil somente-leitura, troca de senha por quem está logado (endpoint novo) e "Sair de todos os dispositivos". As preferências de aparência (tema, cor, avatar e densidade) ficam no [keytography-018](../review/keytography-018-web-appearance-preferences.md).
+Entregar a tela de configurações de conta com o que envolve segurança: perfil somente-leitura, troca de senha por quem está logado (endpoint novo) e "Sair de todos os dispositivos". As preferências de aparência (tema, cor, avatar e densidade) ficam no [keytography-018](./keytography-018-web-appearance-preferences.md).
 
 ## Context
 
@@ -73,7 +73,7 @@ Nome de exibição editável e upload de imagem real seguem adiados como evoluç
 
 ## Out Of Scope
 
-- Tema, cor de destaque, avatar e densidade de exibição ([keytography-018](../review/keytography-018-web-appearance-preferences.md)); o painel provisório de aparência continua até lá.
+- Tema, cor de destaque, avatar e densidade de exibição ([keytography-018](./keytography-018-web-appearance-preferences.md)); o painel provisório de aparência continua até lá.
 - Nome de exibição editável, upload de imagem real e mudança de e-mail.
 - Limite de tentativas (rate limiting), aviso por e-mail e rotação do refresh token na troca.
 - Mudanças no fluxo de redefinição além do necessário para as corridas (por exemplo, o reset continua sem invalidar outros links pendentes e sem comparar a senha com o histórico).
