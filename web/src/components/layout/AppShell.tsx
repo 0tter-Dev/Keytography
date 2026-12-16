@@ -12,7 +12,6 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { UserMenu } from '@/features/auth/UserMenu'
-import { DevAppearanceControls } from '@/features/theme/DevAppearanceControls'
 import { cn } from '@/lib/utils'
 import { Emblem, Wordmark } from './Brand'
 import { NavList } from './NavList'
@@ -84,7 +83,6 @@ export function AppShell() {
 
       <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-8">
         <Outlet />
-        {import.meta.env.DEV && <DevAppearanceControls />}
       </main>
     </div>
   )

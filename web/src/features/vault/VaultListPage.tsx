@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
-import { formatDateTime } from '@/lib/format-date'
+import { useAppearanceStore } from '@/features/theme/theme-store'
+import { EntryCollection } from './EntryCollection'
 import { VaultLoadError } from './VaultLoadError'
 import { VaultLoading } from './VaultLoading'
 import { useEntries } from './vault-queries'
@@ -12,6 +13,7 @@ import { useEntries } from './vault-queries'
 export function VaultListPage() {
   const { t } = useTranslation()
   const entries = useEntries()
+  const density = useAppearanceStore((state) => state.density)
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -46,24 +48,7 @@ export function VaultListPage() {
           <CardDescription>{t('vault.list.empty.description')}</CardDescription>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {entries.data.map((entry) => (
-            <li key={entry.id}>
-              <Link
-                to={`/vault/${entry.id}`}
-                className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface p-4 text-surface-foreground transition-colors hover:bg-muted"
-              >
-                <span className="font-medium">{entry.title}</span>
-                <span className="text-sm text-muted-foreground">
-                  {entry.login ?? t('vault.list.noLogin')}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {t('vault.list.updatedAt', { date: formatDateTime(entry.updatedAt) })}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <EntryCollection entries={entries.data} density={density} />
       )}
     </div>
   )

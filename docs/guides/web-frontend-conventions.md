@@ -52,7 +52,7 @@ Regra de dependência: `features/*` pode usar `components/*`, `lib/*`, `api/*`; 
 5. **`cn()`** (`lib/utils.ts`) para combinar classes condicionais; a última classe vence conflitos do Tailwind.
 6. **Valores de design novos entram como token** em `styles/index.css` (cor, raio, animação), não como número mágico no componente.
 7. **Responsividade mobile-first.** Estilo base = telas pequenas; `md:`/`lg:` ampliam. Sem largura fixa em pixels para layout.
-8. **Respeitar as preferências do usuário** sempre: tema, cor de destaque, densidade de exibição (quando existir) e `prefers-reduced-motion` (já tratado globalmente em `index.css`).
+8. **Respeitar as preferências do usuário** sempre: tema, cor de destaque, densidade de exibição (lista do cofre) e `prefers-reduced-motion` (já tratado globalmente em `index.css`).
 
 ## Temas e cores de destaque
 
@@ -83,7 +83,9 @@ Observação: nos temas claros/escuros comuns, o `accent-ink` serve para ícones
 
 **Guarda:** `src/styles/contrast.test.ts` lê os valores reais de `styles/index.css` e falha se qualquer uma dessas garantias regredir (um destaque, tema ou limite alterado sem conferir contraste). Ao adicionar um destaque ou tema novo, o teste já o cobre se ele seguir o mesmo formato de tokens; o que o CSS calcula só em runtime (gamut/mapeamento) continua pedindo uma conferência visual no navegador, registrada no PR.
 
-A preferência é persistida em `localStorage` (`keytography.appearance`); `index.html` aplica o valor salvo antes do React montar, para não piscar o tema padrão. Se mudar a chave ou o formato, atualize os dois lados.
+As preferências de aparência (tema, destaque, cor do avatar e densidade) são persistidas em um único registro de `localStorage` (`keytography.appearance`, `features/theme/theme-store.ts`), e é **só isso** que o projeto grava no navegador; `index.html` aplica tema e destaque salvos antes do React montar, para não piscar o padrão. Se mudar a chave ou o formato, atualize os dois lados. Uma cor de avatar própria entra por `data-avatar-color` no elemento, que recalcula `--primary`/`--primary-foreground` só ali: não use `style` nem repita a fórmula.
+
+**Preferência nova:** acrescente o campo no store com o valor padrão, inclua-o em `partialize`, valide-o em `merge` (campo a campo: inválido ou ausente não é aplicado) e ofereça-o em `AppearanceCard`. O registro é gravado inteiro, e `AppearanceController` o relê no evento `storage` para uma aba não desfazer a escolha de outra; uma preferência guardada fora dele precisaria do mesmo cuidado.
 
 ## Internacionalização
 

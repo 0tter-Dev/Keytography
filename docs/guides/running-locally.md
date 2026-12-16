@@ -225,6 +225,16 @@ Roteiro repetível (o usado na verificação manual do `keytography-013`), com u
 4. **Recalcular** abre uma confirmação (nada é enviado antes dela) e, confirmado, mostra quantas entradas foram reavaliadas.
 5. Pare a API e recalcule de novo: a tela diz que não dá para saber se aconteceu e não reenvia.
 
+### Verificando as preferências de aparência
+
+Roteiro repetível (o usado na verificação manual do `keytography-018`), com um banco descartável, uma conta verificada e algumas entradas, uma delas com título e login longos sem espaços:
+
+1. Em **Configurações**, mude tema e cor de destaque: a aplicação muda na hora e continua assim depois do F5.
+2. Escolha uma **cor do avatar** diferente do destaque e volte a **Acompanhar a cor de destaque**: o avatar muda na tela e no menu. Recolha a barra lateral (o avatar fica acima do botão de sair) e abra a gaveta em tela estreita.
+3. Para cada formato da lista (**Lista**, **Tabela**, **Cards**, **Blocos**), abra o **Cofre** em 375, 768 e 1280 px: sem rolagem horizontal da página, e cada entrada leva ao detalhe. A lixeira não muda.
+4. Com duas abas, mude o tema e o formato em uma: a outra acompanha sem recarregar.
+5. **Application → Local storage** tem só `keytography.appearance`.
+
 **Scripts úteis (em `web/`):**
 
 | Comando | O que faz |

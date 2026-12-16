@@ -12,7 +12,12 @@ describe('useAppearanceStore', () => {
     useAppearanceStore.getState().setAccent('orange')
 
     const saved = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY)!)
-    expect(saved.state).toEqual({ theme: 'dark-high-contrast', accent: 'orange' })
+    expect(saved.state).toEqual({
+      theme: 'dark-high-contrast',
+      accent: 'orange',
+      avatarColor: null,
+      density: 'list',
+    })
   })
 
   it('restaura a preferência salva ao reidratar', async () => {

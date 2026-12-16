@@ -32,7 +32,17 @@
     }
   },
   "appearance": {
-    "title": "Aparência (desenvolvimento)",
+    "title": "Aparência",
+    "description": "Vale para este navegador, para qualquer conta que o use.",
+    "avatarColor": "Cor do avatar",
+    "avatarFollowAccent": "Acompanhar a cor de destaque",
+    "density": "Exibição da lista do cofre",
+    "densities": {
+      "list": "Lista",
+      "table": "Tabela",
+      "cards": "Cards",
+      "blocks": "Blocos"
+    },
     "theme": "Tema",
     "accent": "Cor de destaque",
     "themes": {
@@ -136,6 +146,11 @@
       "description": "Suas contas e senhas guardadas.",
       "new": "Nova entrada",
       "trash": "Lixeira",
+      "columns": {
+        "title": "Título",
+        "login": "Login",
+        "updatedAt": "Atualizada em"
+      },
       "noLogin": "Sem login",
       "updatedAt": "Atualizada em {{date}}",
       "empty": {

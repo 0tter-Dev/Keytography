@@ -94,6 +94,23 @@ describe('tokens de design — contraste mínimo (WCAG)', () => {
     },
   )
 
+  // O avatar pode ter cor própria: mesmo valor do destaque e mesma regra de cor do texto, para os
+  // limites acima valerem para ele.
+  it.each(ACCENTS.map((accent) => [accent] as const))(
+    'avatar %s: usa o valor do destaque de mesmo nome',
+    (accent) => {
+      expect(css).toMatch(
+        new RegExp(`data-accent='${accent}'\\],\\s*\\[data-avatar-color='${accent}'\\]\\s*\\{`),
+      )
+    },
+  )
+
+  it('avatar: o texto segue a mesma regra do texto sobre o destaque', () => {
+    expect(css).toMatch(
+      /:root,\s*\[data-avatar-color\]\s*\{[^}]*--primary:\s*var\(--accent\);[^}]*--primary-foreground:/,
+    )
+  })
+
   it.each(themes.flatMap((theme) => ACCENTS.map((accent) => [theme.name, accent, theme] as const)))(
     '%s + %s: accent-ink (foco, ícones) >= 3:1 contra fundo e superfície',
     (_themeName, accent, theme) => {
