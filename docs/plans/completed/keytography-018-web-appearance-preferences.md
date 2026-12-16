@@ -1,10 +1,10 @@
 ---
 id: keytography-018
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 18
 depends_on: [keytography-009, keytography-012]
@@ -161,3 +161,17 @@ Em 2026-12-16, API e interface locais, banco descartável apagado ao final; a co
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 
 ## Outcome
+
+Entregue em 2026-12-16 pelo [PR #50](https://github.com/0tter-Dev/Keytography/pull/50), mergeado na `main` sem squash (`854d191`). Commits da entrega: `429ced5` (preferências, avatar, densidades e testes) e `e2a931c` (documentação). O plano foi revisado e ativado antes, no [PR #49](https://github.com/0tter-Dev/Keytography/pull/49).
+
+**Impacto de versão:** `minor`, como previsto.
+
+**Entregue:** o escopo do plano — cartão de aparência em Configurações (tema, cor de destaque, cor do avatar e exibição da lista do cofre), avatar com as iniciais, preferências por navegador com as abas sincronizadas e a remoção do painel provisório. A API não mudou.
+
+**Validação:** `dotnet build` sem avisos; `dotnet test` com 194 testes e testes web com 589 (57 novos), repetidos na `main` depois do merge; lint, `format:check` e build sem erros (permanece o aviso de bundle acima de 500 kB); CI verde no PR e na `main`. As mutações estão na `Verification Matrix` e a conferência no navegador, em `Verificação manual`.
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #50.
+
+**Pendência registrada:** o título longo sem espaços que alarga a tela de detalhe da entrada no celular (`Implementation Clarifications`, item 6), para o `keytography-014`.
+
+**Limitações:** as de `Known Limitations`, sem acréscimos.
