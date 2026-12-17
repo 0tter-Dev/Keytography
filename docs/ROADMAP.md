@@ -10,7 +10,7 @@ Decidido em 2026-10-01/02: React + TypeScript + Vite (ver [PROJECT-ARCHITECTURE.
 
 | Priority | Item | Notes |
 | --- | --- | --- |
-| medium | Polimento visual, responsividade e acessibilidade | [keytography-014](./plans/active/keytography-014-web-visual-polish-and-interactions.md) — ativo; depende de keytography-010, 011, 012, 013, 018, 019 |
+| medium | Polimento visual, responsividade e acessibilidade | [keytography-014](./plans/review/keytography-014-web-visual-polish-and-interactions.md) — em revisão; depende de keytography-010, 011, 012, 013, 018, 019 |
 
 `keytography-007` foi concluído em 2026-10-03, `keytography-008` em 2026-10-04, `keytography-016` em 2026-10-06, `keytography-017` em 2026-10-19, `keytography-009` em 2026-10-23, `keytography-010` em 2026-12-10, `keytography-011` em 2026-12-12, `keytography-012` em 2026-12-13, `keytography-013` em 2026-12-14 e `keytography-018` e `keytography-019` em 2026-12-16 (a interface web usa as sessões gerenciadas pelo backend — ver [ADR-0006](./decisions/ADR-0006-backend-managed-sessions.md)). Os planos em `backlog` permanecem assim — promoção para `active` exige aprovação explícita do usuário, registrada no corpo do plano correspondente (ver `docs/plans/README.md`).
 

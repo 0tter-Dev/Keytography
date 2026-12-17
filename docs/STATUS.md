@@ -2,7 +2,7 @@
 
 ## Current Stage
 
-Core/backend completo: `keytography-001` a `keytography-006` concluídos — as 4 capabilities do roadmap original (autenticação, cofre, avaliação e geração de senha) estão `implemented`. Interface web em andamento: a fundação (`keytography-007`) está concluída; a UI de autenticação (`keytography-008`) também; as sessões gerenciadas pelo backend (`016`) também estão concluídas; a adaptação web das sessões (`017`) também está concluída; a UI de cofre (`009`) também está concluída; a UI de avaliação de força (`010`) também está concluída; a geração de senha na interface (`011`) também está concluída; as configurações de conta com troca de senha autenticada (`012`) também estão concluídas; a supervisão mínima do Admin (`013`) também está concluída; as preferências de aparência (`018`) também estão concluídas; a busca rápida com atalhos de teclado (`019`) também está concluída; o polimento visual, a responsividade e a acessibilidade (`014`) estão `active`. A verificação automática de governança documental e de convenções de PR (`keytography-015`) também está concluída.
+Core/backend completo: `keytography-001` a `keytography-006` concluídos — as 4 capabilities do roadmap original (autenticação, cofre, avaliação e geração de senha) estão `implemented`. Interface web consolidada para esta fase (o `014` em `review`): a fundação (`keytography-007`) está concluída; a UI de autenticação (`keytography-008`) também; as sessões gerenciadas pelo backend (`016`) também estão concluídas; a adaptação web das sessões (`017`) também está concluída; a UI de cofre (`009`) também está concluída; a UI de avaliação de força (`010`) também está concluída; a geração de senha na interface (`011`) também está concluída; as configurações de conta com troca de senha autenticada (`012`) também estão concluídas; a supervisão mínima do Admin (`013`) também está concluída; as preferências de aparência (`018`) também estão concluídas; a busca rápida com atalhos de teclado (`019`) também está concluída; o polimento visual, a responsividade e a acessibilidade (`014`) estão em `review` (PR aberto): com ela a interface web fica consolidada para esta fase. A verificação automática de governança documental e de convenções de PR (`keytography-015`) também está concluída.
 
 ## Milestones
 
@@ -38,4 +38,4 @@ Core/backend completo: `keytography-001` a `keytography-006` concluídos — as 
 | Entradas de Cofre (Contas/Senhas) | implemented | [vault-entries](./capabilities/vault-entries/README.md) |
 | Avaliação de Senha | implemented | [password-evaluation](./capabilities/password-evaluation/README.md) |
 | Geração de Senha | implemented | [password-generation](./capabilities/password-generation/README.md) |
-| Interface Web | in_progress | [web-interface](./capabilities/web-interface/README.md) |
+| Interface Web | implemented | [web-interface](./capabilities/web-interface/README.md) |

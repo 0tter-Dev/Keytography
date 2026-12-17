@@ -77,9 +77,9 @@ Medições (cálculo a partir dos tokens e conferência no navegador, nas 36 com
 - destaque como traço (`accent-ink`, foco e ícones) contra `--background` e `--surface`: **≥ 3.4:1** medido no navegador (WCAG 1.4.11 exige 3:1) — antes do `accent-ink` o pior caso era 1.2:1 (amarelo sobre creme);
 - texto e texto secundário sobre fundo/superfície: ≥ 5.5:1 em todos os temas (alto contraste chega a AAA).
 
-Observação: nos temas claros/escuros comuns, o `accent-ink` serve para ícones, foco e texto **grande**; texto pequeno em destaque exigiria 4.5:1 (só os dois temas de alto contraste chegam lá). Bordas de campos de formulário nos temas comuns (`--border`) são decorativas e ficam abaixo de 3:1 — revisar na passada de acessibilidade de `keytography-014`.
+Observação: nos temas claros/escuros comuns, o `accent-ink` serve para ícones, foco e texto **grande**; texto pequeno em destaque exigiria 4.5:1 (só os dois temas de alto contraste chegam lá). A borda dos campos (`Input`, `SelectField`) usa o token `--input`, com ≥ 3:1 contra fundo e superfície nos 4 temas (WCAG 1.4.11); `--border` é só das divisórias (cartão, tabela, barra lateral) e fica abaixo disso de propósito. As faixas da barra de força (`--destructive`, `--warning`, `--success`) precisam de ≥ 3:1 contra a trilha `muted`: os dois temas claros trocam `--warning` e `--success` por tons mais escuros.
 
-**Guarda:** `src/styles/contrast.test.ts` lê os valores reais de `styles/index.css` e falha se qualquer uma dessas garantias regredir (um destaque, tema ou limite alterado sem conferir contraste). Ao adicionar um destaque ou tema novo, o teste já o cobre se ele seguir o mesmo formato de tokens; o que o CSS calcula só em runtime (gamut/mapeamento) continua pedindo uma conferência visual no navegador, registrada no PR.
+**Guarda:** `src/styles/contrast.test.ts` lê os valores reais de `styles/index.css` (inclusive `--input` e as faixas da barra de força) e confere que `Input` e `SelectField` usam `border-input`; falha se qualquer uma dessas garantias regredir (um destaque, tema ou limite alterado sem conferir contraste). Ao adicionar um destaque ou tema novo, o teste já o cobre se ele seguir o mesmo formato de tokens; o que o CSS calcula só em runtime (gamut/mapeamento) continua pedindo uma conferência visual no navegador, registrada no PR.
 
 As preferências de interface (tema, destaque, cor do avatar, densidade e atalhos de uma tecla) são persistidas em um único registro de `localStorage` (`keytography.appearance`, `features/theme/theme-store.ts`), e é **só isso** que o projeto grava no navegador; `index.html` aplica tema e destaque salvos antes do React montar, para não piscar o padrão. Se mudar a chave ou o formato, atualize os dois lados. Uma cor de avatar própria entra por `data-avatar-color` no elemento, que recalcula `--primary`/`--primary-foreground` só ali: não use `style` nem repita a fórmula.
 
@@ -95,6 +95,15 @@ Os atalhos da área autenticada são decididos por uma função pura, `shortcutF
 - quando o atalho age, ele impede a ação padrão do navegador; tecla repetida e composição de texto (IME) são ignoradas.
 
 Nos testes, `test/setup.ts` simula `ResizeObserver` e `scrollIntoView`, que o `cmdk` usa e o jsdom não implementa.
+
+## Telas, erros e foco
+
+- **Título de aba:** toda rota declara `handle` com `titled('chave')` (`app/route-title.ts`); a chave é de `titles.*` em `pt-BR.json`, o título sai como "Cofre · Keytography" e **nunca** leva título, login ou identificador de entrada ou conta. `AppShell`, `AuthLayout` e as telas de erro aplicam o título; um teste percorre a tabela de rotas e exige um título em cada.
+- **Endereço inexistente e erro de renderização:** a rota curinga `*` fica **fora** do `RequireAuth` (igual com e sem sessão) e o `errorElement` de cada rota de topo mostra a tela genérica, sem ler o erro. Tela nova entra na tabela de rotas, com título.
+- **Envio recusado:** o aviso é `ErrorAlert` (`components/ui/alert.tsx`), que recebe o foco ao montar; o formulário guarda a falha com `useSubmitFailure` (`lib/use-submit-failure.ts`) e dá ao aviso `key={attempt}`, para o foco voltar quando o mesmo erro se repete. Um `unauthorized` que o cliente já explica não mostra aviso.
+- **Salvar:** o aviso de sucesso (`toast.success`) é genérico, sem dado da entrada, e só depois de a API confirmar.
+- **Diálogos:** `DialogContent` devolve o foco ao elemento que o tinha ao abrir (o Radix só o faz sozinho com um `DialogTrigger`); quem precisa de outro destino cancela o foco em `onCloseAutoFocus`. Quando um item some de uma lista (lixeira), mova o foco para o vizinho ou para o título da tela, nunca o deixe no vazio.
+- **Texto do usuário** (título, login, nome e valor de campo) quebra linha com `wrap-anywhere`, nunca `truncate` nem largura solta. As barras lateral e superior são fixas; o `scroll-padding-top` de `index.css` evita que o foco fique sob a superior.
 
 ## Internacionalização
 
@@ -113,7 +122,7 @@ Nos testes, `test/setup.ts` simula `ResizeObserver` e `scrollIntoView`, que o `c
 
 - React Hook Form + Zod, com `zodResolver`. O schema vive em uma função que recebe `t` (`loginSchema(t)`, em `features/auth/auth-schemas.ts`), para que as mensagens de validação saiam do arquivo de tradução; o formulário o memoiza com `useMemo(() => schema(t), [t])`.
 - O schema **espelha as regras da API** (por exemplo, senha ≥ 8 caracteres), mas a API continua sendo a autoridade: falhas vindas dela são mapeadas por tipo (`AuthFailure`) para um texto traduzido, nunca exibindo a mensagem crua do servidor.
-- Use `FormField` (rótulo + controle + erro ligados por ARIA) com `Input`, e `Alert` para erros do formulário como um todo. Campos de senha usam `autoComplete` correto (`current-password`/`new-password`).
+- Use `FormField` (rótulo + controle + erro ligados por ARIA) com `Input`, e `Alert` para avisos do formulário como um todo; o erro de um **envio recusado** usa `ErrorAlert` (ver [Telas, erros e foco](#telas-erros-e-foco)). Campos de senha usam `autoComplete` correto (`current-password`/`new-password`).
 - **Formulário dentro de um diálogo aberto de outro formulário:** o `onSubmit` do de dentro precisa de `preventDefault()` e `stopPropagation()`. O React propaga o `submit` pela árvore de componentes, mesmo com o diálogo num portal, e o formulário de fora seria enviado junto (ver `PasswordGeneratorDialog`).
 - Caixa de marcação: `CheckboxField` (`components/ui/`). Campo numérico que aceita vazio com significado próprio usa texto com `inputMode="numeric"`, não `type="number"` (que devolve vazio para o que não entende).
 
@@ -152,7 +161,7 @@ Regras para qualquer tela que exiba ou manipule uma senha (decisão no [ADR-0007
 
 ## Acessibilidade mínima
 
-Elementos interativos com nome acessível (`aria-label` traduzido quando só há ícone), navegação por teclado funcional, foco visível (anel global em `index.css` usando `--ring` = `accent-ink`, com contraste ≥ 3:1 garantido pela guarda de contraste), ícones decorativos com `aria-hidden`, e primitivos do Radix para diálogo/drawer (foco preso, `Esc`, ARIA).
+Elementos interativos com nome acessível (`aria-label` traduzido quando só há ícone), navegação por teclado funcional, foco visível (anel global em `index.css` usando `--ring` = `accent-ink`, com contraste ≥ 3:1 garantido pela guarda de contraste), foco devolvido ao fechar um diálogo, ícones decorativos com `aria-hidden`, e primitivos do Radix para diálogo/drawer (foco preso, `Esc`, ARIA).
 
 ## Notas de manutenção
 

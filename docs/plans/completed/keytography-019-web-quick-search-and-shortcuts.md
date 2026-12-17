@@ -32,7 +32,7 @@ Dar acesso rápido, por teclado e por toque, às entradas do próprio cofre: uma
 
 ## Context
 
-Separado do [keytography-014](../active/keytography-014-web-visual-polish-and-interactions.md) na revisão de 2026-12-16, para o PR de comportamento novo ficar pequeno e a passada de acessibilidade do `014` cobrir também o que entra aqui.
+Separado do [keytography-014](../review/keytography-014-web-visual-polish-and-interactions.md) na revisão de 2026-12-16, para o PR de comportamento novo ficar pequeno e a passada de acessibilidade do `014` cobrir também o que entra aqui.
 
 A interface não tem campo de busca em lugar nenhum (o [keytography-009](../completed/keytography-009-web-vault-entries-ui.md) deixou a busca rápida para depois) nem atalho de teclado. A consulta da lista do cofre já traz o que a busca precisa (título, login e data de atualização) e nunca traz senha.
 
@@ -59,7 +59,7 @@ A interface não tem campo de busca em lugar nenhum (o [keytography-009](../comp
 - Remapear atalhos ou criar outros.
 - Ações dentro da busca (copiar senha, editar, excluir) e comandos de navegação.
 - Aviso de alterações não salvas ao sair de um formulário.
-- Polimento visual, responsividade e acessibilidade das telas existentes ([keytography-014](../active/keytography-014-web-visual-polish-and-interactions.md)).
+- Polimento visual, responsividade e acessibilidade das telas existentes ([keytography-014](../review/keytography-014-web-visual-polish-and-interactions.md)).
 - Qualquer biblioteca além de `cmdk`.
 
 ## Approval
