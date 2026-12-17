@@ -14,7 +14,7 @@ export function SelectField<Value extends string>({
     <label className="flex flex-col gap-1 text-sm">
       {label}
       <select
-        className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground"
+        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
         value={value}
         onChange={(event) => {
           const chosen = options.find((option) => option.value === event.target.value)

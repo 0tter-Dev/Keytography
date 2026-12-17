@@ -20,7 +20,7 @@ function EditEntry({ id }: { id: string }) {
   const navigate = useNavigate()
   const entry = useEntryForEdit(id)
   const update = useUpdateEntry(id)
-  const { submit, failure, titleError } = useEntrySubmit(update)
+  const { submit, failure, attempt, titleError } = useEntrySubmit(update)
 
   if (entry.isPending) {
     return <VaultLoading rows={4} />
@@ -50,6 +50,7 @@ function EditEntry({ id }: { id: string }) {
         onSubmit={submit}
         onCancel={() => navigate(`/vault/${id}`)}
         failure={failure}
+        attempt={attempt}
         titleServerError={titleError}
       />
     </Card>

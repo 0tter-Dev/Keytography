@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -9,6 +9,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
+import { useSubmitFailure } from '@/lib/use-submit-failure'
 import { login, type AuthFailure } from './auth-api'
 import { loginSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -23,7 +24,7 @@ export function LoginPage() {
   const location = useLocation()
   const signIn = useSessionStore((state) => state.signIn)
   const expired = useSessionStore((state) => state.expired)
-  const [failure, setFailure] = useState<AuthFailure | null>(null)
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
   const schema = useMemo(() => loginSchema(t), [t])
   const {
     register,
@@ -50,7 +51,7 @@ export function LoginPage() {
       </div>
 
       {expired && !failure && <Alert>{t('auth.login.sessionExpired')}</Alert>}
-      {failure && <AuthError failure={failure} />}
+      {failure && <AuthError key={attempt} failure={failure} />}
       {failure === 'emailNotVerified' && (
         <Link to="/verify-email" className="text-sm font-medium underline underline-offset-4">
           {t('auth.login.verifyEmailLink')}

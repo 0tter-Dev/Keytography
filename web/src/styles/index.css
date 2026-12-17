@@ -21,6 +21,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -162,6 +163,11 @@
   --muted: oklch(0.92 0.02 85);
   --muted-foreground: oklch(0.45 0.02 70);
   --border: oklch(0.86 0.02 85);
+  /* Borda dos campos: 3:1 contra o fundo e a superfície (WCAG 1.4.11); `--border` fica nas divisórias. */
+  --input: oklch(0.6 0.02 85);
+  /* A barra de força é preenchida com estas cores sobre a trilha `muted`: precisam de 3:1 nela. */
+  --success: oklch(0.55 0.14 150);
+  --warning: oklch(0.58 0.13 70);
 }
 
 /* Claro (Alto Contraste): branco */
@@ -175,6 +181,9 @@
   --muted: oklch(0.95 0 0);
   --muted-foreground: oklch(0.3 0 0);
   --border: oklch(0.25 0 0);
+  --input: oklch(0.25 0 0);
+  --success: oklch(0.55 0.14 150);
+  --warning: oklch(0.58 0.13 70);
 }
 
 /* Escuro: cinza */
@@ -188,6 +197,7 @@
   --muted: oklch(0.3 0.006 260);
   --muted-foreground: oklch(0.72 0.005 260);
   --border: oklch(0.36 0.006 260);
+  --input: oklch(0.56 0.006 260);
 }
 
 /* Escuro (Alto Contraste): preto */
@@ -201,6 +211,7 @@
   --muted: oklch(0.18 0 0);
   --muted-foreground: oklch(0.85 0 0);
   --border: oklch(0.8 0 0);
+  --input: oklch(0.8 0 0);
 }
 
 /* ---------- Base ---------- */
@@ -211,6 +222,13 @@
 
   html {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* A barra superior (abaixo de md) fica fixa: o foco levado a um elemento não pode ficar sob ela. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-top: 5rem;
+    }
   }
 
   body {

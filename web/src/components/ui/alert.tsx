@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import type { ComponentProps } from 'react'
+import { useEffect, useRef, type ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 const alertVariants = cva('rounded-md border px-3 py-2 text-sm text-foreground', {
@@ -24,4 +24,17 @@ export function Alert({ className, variant, role, ...props }: AlertProps) {
       {...props}
     />
   )
+}
+
+/**
+ * Aviso de erro de um envio recusado: ao ser montado, recebe o foco (e é lido pelo leitor de tela).
+ * Quem o usa dá uma `key` nova a cada falha (ver `useSubmitFailure`) para o foco voltar a ele
+ * quando o mesmo erro se repete.
+ */
+export function ErrorAlert({ ...props }: Omit<ComponentProps<'div'>, 'role' | 'tabIndex'>) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+  }, [])
+  return <Alert ref={ref} variant="destructive" tabIndex={-1} {...props} />
 }

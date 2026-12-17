@@ -1,5 +1,5 @@
 import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -27,6 +27,26 @@ export function TrashPage() {
   const restore = useRestoreEntry()
   const permanentDelete = usePermanentlyDeleteEntry()
   const [target, setTarget] = useState<EntryListItem | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // A entrada que está saindo da lista e a posição dela: quando ela some, o foco não pode ficar
+  // no vazio (o botão que o tinha deixou de existir).
+  const leaving = useRef<{ id: string; index: number } | null>(null)
+
+  useEffect(() => {
+    const gone = leaving.current
+    if (!gone || !trash.data || trash.data.some((entry) => entry.id === gone.id)) {
+      return
+    }
+    leaving.current = null
+    const rows = listRef.current?.querySelectorAll('li') ?? []
+    const next = rows[Math.min(gone.index, rows.length - 1)]?.querySelector('button')
+    ;(next ?? headingRef.current)?.focus()
+  }, [trash.data])
+
+  function markLeaving(entry: EntryListItem) {
+    leaving.current = { id: entry.id, index: trash.data?.findIndex((e) => e.id === entry.id) ?? 0 }
+  }
 
   /**
    * Um `unauthorized` que o cliente já explica (sessão encerrada, conta trocada) não ganha toast;
@@ -42,6 +62,7 @@ export function TrashPage() {
 
   const restoreEntry = useSingleFlight(async (entry: EntryListItem) => {
     const startedIn = captureSessionContext()
+    markLeaving(entry)
     try {
       await restore.mutateAsync(entry.id)
       toast.success(t('vault.trash.restored'))
@@ -55,6 +76,7 @@ export function TrashPage() {
       return
     }
     const startedIn = captureSessionContext()
+    markLeaving(target)
     try {
       await permanentDelete.mutateAsync(target.id)
       toast.success(t('vault.trash.deleted'))
@@ -69,7 +91,9 @@ export function TrashPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">{t('vault.trash.title')}</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight">
+            {t('vault.trash.title')}
+          </h1>
           <p className="text-sm text-muted-foreground">{t('vault.trash.description')}</p>
         </div>
         <Button asChild variant="outline">
@@ -90,15 +114,15 @@ export function TrashPage() {
           <CardDescription>{t('vault.trash.empty.description')}</CardDescription>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul ref={listRef} className="flex flex-col gap-2">
           {trash.data.map((entry) => (
             <li
               key={entry.id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 text-surface-foreground"
             >
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate font-medium">{entry.title}</span>
-                <span className="truncate text-sm text-muted-foreground">
+                <span className="font-medium wrap-anywhere">{entry.title}</span>
+                <span className="text-sm text-muted-foreground wrap-anywhere">
                   {entry.login ?? t('vault.list.noLogin')}
                 </span>
               </div>
