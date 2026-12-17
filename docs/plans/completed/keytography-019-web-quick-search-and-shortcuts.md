@@ -1,10 +1,10 @@
 ---
 id: keytography-019
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 19
 depends_on: [keytography-009, keytography-018]
@@ -160,3 +160,17 @@ Em 2026-12-16, API e interface locais, banco descartável apagado ao final; a co
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 
 ## Outcome
+
+Entregue em 2026-12-16 pelo [PR #53](https://github.com/0tter-Dev/Keytography/pull/53), mergeado na `main` sem squash (`246527d`). Commits da entrega: `f501180` (busca, atalhos e testes) e `4a67baa` (documentação). O plano foi criado e ativado antes, no [PR #52](https://github.com/0tter-Dev/Keytography/pull/52).
+
+**Impacto de versão:** `minor`, como previsto.
+
+**Entregue:** o escopo do plano — busca rápida nas entradas ativas do próprio cofre (Ctrl/Cmd+K, `/` e botão "Buscar"), o atalho `n` e o cartão de atalhos em Configurações, com a opção de desligar `/` e `n`. Biblioteca nova: `cmdk` 1.1.1. A API não mudou.
+
+**Validação:** `dotnet build` sem avisos; `dotnet test` com 194 testes e testes web com 653 (64 novos), repetidos na `main` depois do merge; lint, `format:check` e build sem erros (permanece o aviso de bundle acima de 500 kB); CI verde no PR e na `main`. O bundle foi de 720,89 kB (219,07 kB comprimido) para 738,69 kB (225,14 kB). As mutações estão na `Verification Matrix` e a conferência no navegador, em `Verificação manual`.
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #53.
+
+**Pendência registrada:** a barra lateral e a barra superior rolam com a página, e o botão "Buscar" sai da vista em uma lista longa (`Implementation Clarifications`, item 5), para o `keytography-014`.
+
+**Limitações:** as de `Known Limitations`, mais a do item 5.
