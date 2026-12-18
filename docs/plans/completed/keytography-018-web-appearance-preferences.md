@@ -65,7 +65,7 @@ A densidade é escolhida **só em Configurações**.
 - Cor de destaque customizada, upload de imagem e nome de exibição.
 - Guardar preferências no servidor ou por conta.
 - Atalho de densidade na própria lista.
-- Busca, ordenação, filtros e atalhos de teclado ([keytography-014](../review/keytography-014-web-visual-polish-and-interactions.md)).
+- Busca, ordenação, filtros e atalhos de teclado ([keytography-014](../completed/keytography-014-web-visual-polish-and-interactions.md)).
 - Densidade na lixeira e nas telas do Admin.
 
 ## Approval

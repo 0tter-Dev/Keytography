@@ -1,10 +1,10 @@
 ---
 id: keytography-014
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 20
 depends_on: [keytography-010, keytography-011, keytography-012, keytography-013, keytography-018, keytography-019]
@@ -177,3 +177,17 @@ Em 2026-12-17, API e interface locais, banco descartável apagado ao final; duas
 - `docs/STATUS.md` e `docs/ROADMAP.md`: refletir o novo status.
 
 ## Outcome
+
+Entregue em 2026-12-18 pelo [PR #56](https://github.com/0tter-Dev/Keytography/pull/56), mergeado na `main` com squash (`119409d`; aprovado antes do merge). Commits da branch: `9fd5002` (código e testes) e `a5e3743` (documentação e plano em `review/`). O plano foi revisado e ativado antes, no [PR #55](https://github.com/0tter-Dev/Keytography/pull/55).
+
+**Impacto de versão:** `minor`, como previsto.
+
+**Entregue:** o escopo do plano, só na interface web — tela própria para endereço inexistente (fora do `RequireAuth`, igual com e sem sessão) e para erro ao desenhar; título de aba por rota, sem dado do usuário; foco no aviso de erro depois de um envio recusado (autenticação, troca de senha e entrada), inclusive quando o erro se repete; aviso "Entrada salva."; borda de campo (`--input`) e faixas da barra de força com 3:1 nos 4 temas, com guarda em `contrast.test.ts`; texto longo que quebra linha; barras lateral e superior fixas, com `scroll-padding-top`. Além da lista do plano, a conferência pelo teclado corrigiu o foco devolvido ao fechar um diálogo e o foco na lixeira depois de restaurar ou excluir (`Implementation Clarifications`, itens 2 e 3). A API, o contrato OpenAPI e as dependências não mudaram.
+
+**Validação:** 698 testes web (eram 653) e 194 de backend, repetidos na `main` depois do merge; `tsc`, lint, `format:check` e build sem erros (o bundle foi de 738,69 kB, 225,14 kB comprimido, para 742,65 kB, 226,09 kB; permanece o aviso acima de 500 kB); CI verde no PR e na `main`. 34 mutações, todas pegas por algum teste (`Verification Matrix`), e conferência no navegador em 375, 768 e 1280 px (`Verificação manual`).
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #56.
+
+**Pendências registradas:** a tela de erro de renderização, o `prefers-reduced-motion` emulado e as ações de cadastro, cópia da senha e troca de preferência só pelo teclado não foram verificados à mão (`Verificação manual`). Observado fora do escopo: depois de navegar para outra tela o foco fica no `body` e quem usa o teclado recomeça o Tab pela barra lateral (`Implementation Clarifications`, item 6); um "pular para o conteúdo" ou o foco no título da tela nova fica como proposta de plano, sem plano aberto ainda.
+
+**Limitações:** as de `Known Limitations`, mais as pendências acima.

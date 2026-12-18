@@ -2,17 +2,15 @@
 
 Índice compacto e ordenado do trabalho futuro. Cada linha linka para o plano com o detalhe real — este arquivo nunca carrega a narrativa completa.
 
-`keytography-001` a `keytography-006` foram concluídos — ver [docs/plans/completed/](./plans/completed/) — e fecham o roadmap original das 4 capabilities definidas no `PROJECT-BRIEF.md` (autenticação, cofre, avaliação e geração de senha). `keytography-007` (fundação da interface web), `keytography-008` (UI de autenticação), `keytography-015` (governança automatizada), `keytography-016` (sessões gerenciadas pelo backend), `keytography-017` (sessão com refresh e logout real na interface web), `keytography-009` (UI de cofre), `keytography-010` (UI de avaliação de força), `keytography-011` (UI de geração de senha), `keytography-012` (configurações de conta e troca de senha autenticada), `keytography-013` (supervisão mínima do Admin), `keytography-018` (preferências de aparência) e `keytography-019` (busca rápida e atalhos de teclado) também estão concluídos.
+`keytography-001` a `keytography-006` foram concluídos — ver [docs/plans/completed/](./plans/completed/) — e fecham o roadmap original das 4 capabilities definidas no `PROJECT-BRIEF.md` (autenticação, cofre, avaliação e geração de senha). `keytography-007` (fundação da interface web), `keytography-008` (UI de autenticação), `keytography-015` (governança automatizada), `keytography-016` (sessões gerenciadas pelo backend), `keytography-017` (sessão com refresh e logout real na interface web), `keytography-009` (UI de cofre), `keytography-010` (UI de avaliação de força), `keytography-011` (UI de geração de senha), `keytography-012` (configurações de conta e troca de senha autenticada), `keytography-013` (supervisão mínima do Admin), `keytography-018` (preferências de aparência), `keytography-019` (busca rápida e atalhos de teclado) e `keytography-014` (polimento visual, responsividade e acessibilidade) também estão concluídos.
 
 ## Interface Web (fase atual)
 
 Decidido em 2026-10-01/02: React + TypeScript + Vite (ver [PROJECT-ARCHITECTURE.md](./PROJECT-ARCHITECTURE.md#selected-technology-direction)). A interface web é construída, consolidada e evoluída antes de qualquer portabilidade para Mobile/Desktop (ver [web-interface](./capabilities/web-interface/README.md)).
 
-| Priority | Item | Notes |
-| --- | --- | --- |
-| medium | Polimento visual, responsividade e acessibilidade | [keytography-014](./plans/review/keytography-014-web-visual-polish-and-interactions.md) — em revisão; depende de keytography-010, 011, 012, 013, 018, 019 |
+Nenhum item aberto na interface web: com o `keytography-014` ela está consolidada para esta fase. Mobile/Desktop e o i18n `en`/`es` (abaixo) podem ser planejados a partir daqui.
 
-`keytography-007` foi concluído em 2026-10-03, `keytography-008` em 2026-10-04, `keytography-016` em 2026-10-06, `keytography-017` em 2026-10-19, `keytography-009` em 2026-10-23, `keytography-010` em 2026-12-10, `keytography-011` em 2026-12-12, `keytography-012` em 2026-12-13, `keytography-013` em 2026-12-14 e `keytography-018` e `keytography-019` em 2026-12-16 (a interface web usa as sessões gerenciadas pelo backend — ver [ADR-0006](./decisions/ADR-0006-backend-managed-sessions.md)). Os planos em `backlog` permanecem assim — promoção para `active` exige aprovação explícita do usuário, registrada no corpo do plano correspondente (ver `docs/plans/README.md`).
+`keytography-007` foi concluído em 2026-10-03, `keytography-008` em 2026-10-04, `keytography-016` em 2026-10-06, `keytography-017` em 2026-10-19, `keytography-009` em 2026-10-23, `keytography-010` em 2026-12-10, `keytography-011` em 2026-12-12, `keytography-012` em 2026-12-13, `keytography-013` em 2026-12-14 e `keytography-018` e `keytography-019` em 2026-12-16 e `keytography-014` em 2026-12-18 (a interface web usa as sessões gerenciadas pelo backend — ver [ADR-0006](./decisions/ADR-0006-backend-managed-sessions.md)). Os planos em `backlog` permanecem assim — promoção para `active` exige aprovação explícita do usuário, registrada no corpo do plano correspondente (ver `docs/plans/README.md`).
 
 ## Processo e governança
 
