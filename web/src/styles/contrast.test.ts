@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ACCENTS, THEME_PREFERENCES } from '@/features/theme/appearance'
 import { BLACK, WHITE, contrastRatio, parseOklch, type Oklch } from '@/test/oklch'
 import css from './index.css?raw'
+import inputSource from '@/components/ui/input.tsx?raw'
+import selectSource from '@/components/ui/select-field.tsx?raw'
 
 /**
  * Guarda dos tokens de design: lê os valores REAIS de index.css e verifica o contraste mínimo
@@ -19,6 +21,9 @@ type Theme = {
   foreground: Oklch
   muted: Oklch
   mutedForeground: Oklch
+  input: Oklch
+  /** Cores da barra de força (fraca, média, forte): o tema pode trocá-las; senão valem as comuns. */
+  bars: Record<'destructive' | 'warning' | 'success', Oklch>
   inkMaxL: number
 }
 
@@ -34,6 +39,15 @@ function token(block: string, name: string): string {
   return match[1]!.trim()
 }
 
+/** Valor do token no tema ou, se o tema não o define, o comum a todos os temas (`:root`). */
+function tokenOrCommon(block: string, name: string): string {
+  try {
+    return token(block, name)
+  } catch {
+    return token(blockFor(/^:root\s*$/), name)
+  }
+}
+
 function themeTokens(name: (typeof THEMES)[number]): Theme {
   // O tema "light" é o padrão do :root e também aparece como [data-theme='light'].
   const block = blockFor(
@@ -46,6 +60,12 @@ function themeTokens(name: (typeof THEMES)[number]): Theme {
     foreground: parseOklch(token(block, 'foreground')),
     muted: parseOklch(token(block, 'muted')),
     mutedForeground: parseOklch(token(block, 'muted-foreground')),
+    input: parseOklch(token(block, 'input')),
+    bars: {
+      destructive: parseOklch(tokenOrCommon(block, 'destructive')),
+      warning: parseOklch(tokenOrCommon(block, 'warning')),
+      success: parseOklch(tokenOrCommon(block, 'success')),
+    },
     inkMaxL: Number(token(block, 'ink-max-l')),
   }
 }
@@ -84,6 +104,34 @@ describe('tokens de design — contraste mínimo (WCAG)', () => {
       expect(contrastRatio(theme.mutedForeground, theme.muted)).toBeGreaterThanOrEqual(4.5)
     },
   )
+
+  // WCAG 1.4.11: o limite de um campo e as faixas da barra de força precisam de 3:1.
+  it.each(themes.map((theme) => [theme.name, theme] as const))(
+    'tema %s: a borda dos campos tem 3:1 contra o fundo e a superfície',
+    (_name, theme) => {
+      expect(contrastRatio(theme.input, theme.background)).toBeGreaterThanOrEqual(3)
+      expect(contrastRatio(theme.input, theme.surface)).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  // A guarda acima só vale se os campos de fato usam o token (e não `--border`, das divisórias).
+  it.each([
+    ['Input', inputSource],
+    ['SelectField', selectSource],
+  ])('%s usa a borda de campo (border-input), não a de divisória', (_name, source) => {
+    expect(source).toMatch(/\bborder-input\b/)
+    expect(source).not.toMatch(/\bborder-border\b/)
+  })
+
+  it.each(
+    themes.flatMap((theme) =>
+      (['destructive', 'warning', 'success'] as const).map(
+        (band) => [theme.name, band, theme] as const,
+      ),
+    ),
+  )('tema %s: a faixa %s da barra de força tem 3:1 contra a trilha', (_name, band, theme) => {
+    expect(contrastRatio(theme.bars[band], theme.muted)).toBeGreaterThanOrEqual(3)
+  })
 
   it.each(ACCENTS.map((accent) => [accent] as const))(
     'destaque %s: texto sobre o destaque (primary-foreground) >= 4.5:1',

@@ -3,6 +3,36 @@
     "name": "Keytography",
     "tagline": "A arte de guardar suas chaves."
   },
+  "titles": {
+    "login": "Entrar",
+    "register": "Criar conta",
+    "forgotPassword": "Esqueci a senha",
+    "verifyEmail": "Verificar e-mail",
+    "resetPassword": "Redefinir senha",
+    "health": "Estado do sistema",
+    "settings": "Configurações",
+    "vault": "Cofre",
+    "newEntry": "Nova entrada",
+    "trash": "Lixeira",
+    "entry": "Entrada",
+    "editEntry": "Editar entrada",
+    "supervision": "Supervisão",
+    "supervisedVault": "Cofre supervisionado",
+    "supervisedEntry": "Entrada supervisionada",
+    "notFound": "Página não encontrada",
+    "error": "Algo deu errado"
+  },
+  "errors": {
+    "home": "Ir para o início",
+    "notFound": {
+      "title": "Página não encontrada",
+      "description": "Este endereço não existe ou foi digitado errado."
+    },
+    "unexpected": {
+      "title": "Algo deu errado",
+      "description": "Esta tela não pôde ser exibida. Volte ao início e tente de novo."
+    }
+  },
   "nav": {
     "label": "Navegação principal",
     "home": "Início",
@@ -189,6 +219,7 @@
     },
     "form": {
       "newTitle": "Nova entrada",
+      "saved": "Entrada salva.",
       "editTitle": "Editar entrada",
       "fields": {
         "title": "Título",

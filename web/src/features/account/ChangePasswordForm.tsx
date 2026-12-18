@@ -1,14 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Alert } from '@/components/ui/alert'
+import { ErrorAlert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
+import { useSubmitFailure } from '@/lib/use-submit-failure'
 import { changePassword, type PasswordChangeFailure } from './account-api'
 import { changePasswordSchema } from './account-schemas'
 
@@ -18,7 +19,7 @@ const EMPTY: Values = { currentPassword: '', newPassword: '', confirmPassword: '
 
 export function ChangePasswordForm() {
   const { t } = useTranslation()
-  const [failure, setFailure] = useState<PasswordChangeFailure | null>(null)
+  const { failure, attempt, setFailure } = useSubmitFailure<PasswordChangeFailure>()
   const schema = useMemo(() => changePasswordSchema(t), [t])
   const {
     register,
@@ -48,7 +49,7 @@ export function ChangePasswordForm() {
         <CardDescription>{t('settings.password.description')}</CardDescription>
       </div>
 
-      {failure && <Alert variant="destructive">{t(`settings.password.errors.${failure}`)}</Alert>}
+      {failure && <ErrorAlert key={attempt}>{t(`settings.password.errors.${failure}`)}</ErrorAlert>}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
         <FormField label={t('settings.password.current')} error={errors.currentPassword?.message}>

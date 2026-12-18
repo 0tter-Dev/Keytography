@@ -2,6 +2,7 @@ import { ChevronsLeft, ChevronsRight, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
+import { useRouteTitle } from '@/app/route-title'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -28,12 +29,13 @@ export function AppShell() {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  useRouteTitle()
   const search = useQuickSearch()
   useShortcuts({ searchOpen: search.open, onSearch: search.show })
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <header className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3 md:hidden">
+      <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-4 py-3 md:hidden">
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={t('nav.openMenu')}>
@@ -66,7 +68,7 @@ export function AppShell() {
 
       <aside
         className={cn(
-          'hidden shrink-0 flex-col gap-4 border-r border-border bg-surface p-3 transition-[width] duration-200 md:flex',
+          'hidden shrink-0 flex-col gap-4 border-r border-border bg-surface p-3 transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-dvh md:self-start md:overflow-y-auto',
           collapsed ? 'w-16' : 'w-60',
         )}
       >

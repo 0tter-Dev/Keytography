@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -9,6 +9,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
+import { useSubmitFailure } from '@/lib/use-submit-failure'
 import { register as registerUser, type AuthFailure } from './auth-api'
 import { registerSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -18,7 +19,7 @@ type RegisterValues = { login: string; email: string; password: string; confirmP
 export function RegisterPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [failure, setFailure] = useState<AuthFailure | null>(null)
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
   const schema = useMemo(() => registerSchema(t), [t])
   const {
     register,
@@ -44,7 +45,7 @@ export function RegisterPage() {
         <CardDescription>{t('auth.register.description')}</CardDescription>
       </div>
 
-      {failure && <AuthError failure={failure} />}
+      {failure && <AuthError key={attempt} failure={failure} />}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
         <FormField label={t('auth.fields.login')} error={errors.login?.message}>

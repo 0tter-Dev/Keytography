@@ -246,6 +246,18 @@ Roteiro repetível (o usado na verificação manual do `keytography-019`), com u
 5. Em **Configurações**, desligue **Atalhos de uma tecla** com outra aba aberta na mesma tela: a outra acompanha; `/` e `n` não fazem nada e Ctrl+K continua.
 6. **Application → Local storage** tem só `keytography.appearance`, sem o texto buscado.
 
+### Verificando o polimento da interface
+
+Roteiro repetível (o usado na verificação manual do `keytography-014`), com um banco descartável, uma conta `Admin` (a primeira cadastrada) e uma `Member`; crie pela API entradas com título, login e campo adicional (nome e valor) longos sem espaços, uma delas na lixeira, e uma do `Member` para supervisionar:
+
+1. **Endereço inexistente:** com e sem sessão, `/nao-existe` mostra "Página não encontrada" com o botão "Ir para o início"; sem sessão, ele não leva ao login.
+2. **Títulos de aba:** cada tela mostra o seu ("Cofre · Keytography", "Entrada · Keytography"…), nunca o título da entrada nem um identificador.
+3. **Três tamanhos:** em 375, 768 e 1280 px (e nas quatro exibições da lista), nenhuma tela tem rolagem horizontal: detalhe, edição, lixeira, supervisão (lista e detalhe), configurações e as de autenticação. Ao rolar uma lista longa, a barra lateral (768 e 1280) ou a superior (375) fica à vista.
+4. **Só pelo teclado:** crie uma entrada (Tab até o título, digite, Enter), mova-a para a lixeira (o `Esc` no diálogo devolve o foco ao botão) e restaure-a (o foco vai para o vizinho ou para o título da lixeira); Tab em **Configurações** alcança todos os controles, sempre com o anel de foco visível.
+5. **Erro de envio:** no login, uma senha errada leva o foco ao aviso, e enviar de novo a mesma senha errada o leva de volta a ele.
+6. **Salvar:** criar uma entrada mostra "Entrada salva." no detalhe; uma falha não mostra.
+7. **Temas × cores:** em uma amostra dos 4 temas (incluindo os de alto contraste) e das 9 cores, o texto sobre o destaque é legível, a borda dos campos aparece e a barra de força é visível.
+
 **Scripts úteis (em `web/`):**
 
 | Comando | O que faz |

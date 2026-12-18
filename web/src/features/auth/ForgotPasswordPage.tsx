@@ -9,6 +9,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
+import { useSubmitFailure } from '@/lib/use-submit-failure'
 import { forgotPassword, type AuthFailure } from './auth-api'
 import { forgotPasswordSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
@@ -17,7 +18,7 @@ type ForgotPasswordValues = { email: string }
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation()
-  const [failure, setFailure] = useState<AuthFailure | null>(null)
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
   const [sent, setSent] = useState(false)
   const schema = useMemo(() => forgotPasswordSchema(t), [t])
   const {
@@ -44,7 +45,7 @@ export function ForgotPasswordPage() {
         <CardDescription>{t('auth.forgotPassword.description')}</CardDescription>
       </div>
 
-      {failure && <AuthError failure={failure} />}
+      {failure && <AuthError key={attempt} failure={failure} />}
       {/* Mesmo texto exista ou não o e-mail: a API também não revela quais estão cadastrados. */}
       {sent && <Alert variant="success">{t('auth.forgotPassword.sent')}</Alert>}
 

@@ -11,7 +11,7 @@ export function NewEntryPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const create = useCreateEntry()
-  const { submit, failure, titleError } = useEntrySubmit(create)
+  const { submit, failure, attempt, titleError } = useEntrySubmit(create)
 
   return (
     <Card className="flex max-w-xl flex-col gap-4">
@@ -22,6 +22,7 @@ export function NewEntryPage() {
         onSubmit={submit}
         onCancel={() => navigate('/vault')}
         failure={failure}
+        attempt={attempt}
         titleServerError={titleError}
       />
     </Card>

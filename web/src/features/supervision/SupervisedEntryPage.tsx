@@ -60,7 +60,7 @@ function SupervisedEntry({ userId, entryId }: { userId: string; entryId: string 
   return (
     <Card className="flex max-w-xl flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+        <h1 className="min-w-0 text-lg font-semibold tracking-tight wrap-anywhere">{title}</h1>
         <p className="break-all text-sm text-muted-foreground">
           {t('supervision.vault.readOnly', { id: userId })}
         </p>
@@ -70,7 +70,7 @@ function SupervisedEntry({ userId, entryId }: { userId: string; entryId: string 
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{t('vault.form.fields.login')}</span>
           <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm">{login}</span>
+            <span className="min-w-0 flex-1 text-sm wrap-anywhere">{login}</span>
             <CopyButton what={t('vault.form.fields.login').toLowerCase()} value={login} />
           </div>
         </div>
@@ -86,8 +86,8 @@ function SupervisedEntry({ userId, entryId }: { userId: string; entryId: string 
           <dl className="flex flex-col gap-1 text-sm">
             {fieldRows.map(([name, value]) => (
               <div key={name} className="flex gap-2">
-                <dt className="font-medium">{name}:</dt>
-                <dd className="min-w-0 break-words">{value}</dd>
+                <dt className="min-w-0 font-medium wrap-anywhere">{name}:</dt>
+                <dd className="min-w-0 wrap-anywhere">{value}</dd>
               </div>
             ))}
           </dl>

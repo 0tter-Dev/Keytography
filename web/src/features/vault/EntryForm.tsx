@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Alert } from '@/components/ui/alert'
+import { ErrorAlert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,8 @@ type EntryFormProps = {
   onCancel: () => void
   /** Falha da última tentativa de salvar (os dados digitados continuam no formulário). */
   failure: VaultFailure | null
+  /** Sobe a cada falha nova: o aviso volta a receber o foco quando o mesmo erro se repete. */
+  attempt: number
   /** Erro de validação do servidor para o título, quando houver. */
   titleServerError?: string
 }
@@ -33,6 +35,7 @@ export function EntryForm({
   onSubmit,
   onCancel,
   failure,
+  attempt,
   titleServerError,
 }: EntryFormProps) {
   const { t } = useTranslation()
@@ -56,7 +59,7 @@ export function EntryForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
       {failure && !(failure === 'validation' && titleServerError) && (
-        <Alert variant="destructive">
+        <ErrorAlert key={attempt}>
           {failure === 'network'
             ? t('vault.form.errors.network')
             : failure === 'notFound'
@@ -64,7 +67,7 @@ export function EntryForm({
               : failure === 'unauthorized'
                 ? t('vault.errors.unauthorized')
                 : t('vault.form.errors.unknown')}
-        </Alert>
+        </ErrorAlert>
       )}
 
       <FormField

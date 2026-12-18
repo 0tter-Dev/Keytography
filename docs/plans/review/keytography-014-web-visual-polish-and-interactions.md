@@ -1,6 +1,6 @@
 ---
 id: keytography-014
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -124,19 +124,48 @@ Modos de falha:
 - O bundle segue sem divisão por rota (cerca de 739 kB, 225 kB comprimido depois do `019`, com o aviso de tamanho no build), registrado como adiado em 2026-12-16.
 - Sem conexão, as telas continuam como hoje.
 
+## Implementation Clarifications
+
+Registradas na implementação (2026-12-17), dentro do escopo aprovado; a revisão do PR é a aprovação delas:
+
+1. **Aviso de lixeira e restauração:** mover para a lixeira, restaurar e excluir definitivamente já mostravam aviso desde o `009`; o plano só os deixou fora do que se acrescenta. Nada mudou neles, e o aviso de salvar é o único novo.
+2. **Foco depois que um item sai da lista (achado na conferência pelo teclado):** na lixeira, restaurar ou excluir deixava o foco no `body`. Agora vai para a entrada que ocupou o lugar, a anterior ou o título da tela, e uma ação que falha não o move.
+3. **Foco ao fechar um diálogo aberto por estado (mesmo achado):** o Radix só devolve o foco sozinho com um `DialogTrigger`; os diálogos de confirmação abrem por estado e o foco ia ao `body` com `Esc`. `DialogContent` agora guarda o elemento que o tinha ao abrir e o devolve ao fechar, a não ser que quem usa cancele o foco.
+4. **Texto longo:** o detalhe (próprio e supervisionado), a lista supervisionada e a lixeira trocaram `truncate` por `wrap-anywhere`; o título do detalhe estourava a tela (983 px em 375).
+5. **Teste de contraste:** além dos tokens, ele confere que `Input` e `SelectField` usam `border-input`, para a guarda não passar com o token certo e a classe errada.
+6. **Observado, fora do escopo:** depois de navegar para outra tela o foco fica no `body`, então quem usa o teclado recomeça o Tab pela barra lateral (7 paradas); um "pular para o conteúdo" ou o foco no título da nova tela muda o comportamento da navegação e fica como proposta de plano.
+7. **Não verificado no navegador:** a tela de erro de renderização (só por teste, não há como provocá-la sem alterar o código) e a emulação de `prefers-reduced-motion` (a regra global do CSS foi lida, não emulada).
+
 ## Verification Matrix
 
-| Invariante ou critério | Teste (a definir na implementação) | Prova de que o teste falha sem o comportamento |
+Cada mutação foi aplicada, pelo menos um teste falhou e o código foi restaurado (34 mutações; nenhuma sobreviveu).
+
+| Invariante ou critério | Teste | Mutações que o teste pegou |
 | --- | --- | --- |
-| Endereço inexistente e erro ao desenhar | rota desconhecida e componente que lança | mutação: remover a rota curinga e o tratamento de erro |
-| Foco no erro | envio recusado, inclusive repetido, nos três formulários | mutação: não mover o foco; mutação: não trocar a chave do aviso |
-| Endereço inexistente igual com e sem sessão | rota desconhecida com e sem sessão | mutação: mover a rota curinga para dentro do `RequireAuth` |
-| Contraste de barras e bordas | `contrast.test.ts` (4 temas, todas as faixas, token `--input`) | mutação: voltar os tokens anteriores |
-| Título sem dado do usuário, em toda rota | título em cada rota, percorrendo a tabela | mutação: incluir o título da entrada; mutação: remover o título de uma rota |
-| Aviso ao salvar | sucesso e falha do envio | mutação: avisar também na falha |
+| Endereço inexistente e erro ao desenhar | `routes.test.tsx` | remover a rota curinga; remover os `errorElement` |
+| Endereço inexistente igual com e sem sessão | `routes.test.tsx` | mover a rota curinga para dentro do `RequireAuth` |
+| Tela de erro não expõe a exceção | `routes.test.tsx` | mostrar a mensagem do erro |
+| Título em toda rota, sem dado do usuário | `routes.test.tsx` | remover o título de uma rota; incluir o caminho no título; `AppShell`, `AuthLayout`, 404 e erro sem aplicar o título |
+| Foco no aviso de erro, inclusive repetido | `error-focus.test.tsx` | `ErrorAlert` sem foco e sem `tabIndex`; tentativa que não muda a chave; login, troca de senha e formulário de entrada com `div` no lugar do aviso |
+| Aviso ao salvar só depois da API, genérico | `error-focus.test.tsx` | avisar também na falha; avisar antes da chamada; incluir o título no texto |
+| Foco volta a quem abriu o diálogo | `dialog.test.tsx` | não devolver o foco; não guardar quem abriu |
+| Foco depois que a entrada sai da lixeira | `trash-focus.test.tsx` | sem foco ao sair; restaurar e excluir sem marcar a saída; ignorar a posição; sem o título como destino |
+| Borda de campo e barra de força com 3:1 | `contrast.test.ts` | `Input` e `SelectField` com `border-border`; `--input` claro e escuro nos valores antigos; `--warning` e `--success` antigos nos dois temas claros |
 | Barras fixas e foco visível | navegador (o jsdom não calcula layout) | não se aplica |
-| Movimento reduzido | navegador (animações em CSS) | não se aplica |
+| Movimento reduzido | regra global lida em `index.css` | não se aplica |
 | Texto longo não estoura | navegador (o jsdom não calcula layout) | não se aplica |
+
+## Verificação manual
+
+Em 2026-12-17, API e interface locais, banco descartável apagado ao final; duas contas (`Admin` e `Member`) com entradas de título, login e campo adicional longos sem espaços:
+
+- Título de aba correto em cada tela, sem título nem identificador de entrada; `/nao-existe` e `/vault/xyz/abc` mostram a mesma tela com e sem sessão (sem sessão, não redireciona; `/vault/abc` sem sessão vai ao login).
+- Sem rolagem horizontal em 375, 768 e 1280 px em início, lista (nas 4 exibições em 375), nova entrada, edição, detalhe, lixeira, configurações, supervisão (lista, cofre e entrada), 404 e as cinco telas de autenticação.
+- Barra superior (375) e barra lateral (768 e 1280) fixas depois de rolar mais de 1000 px, com **Buscar** à vista; `Shift+Tab` de volta a um item sob a barra o deixa a 80 px do topo (`scroll-padding-top`), abaixo dos 61 px da barra.
+- Só pelo teclado: ordem de Tab lógica com anel de foco visível em todas as paradas (nova entrada, 20; configurações, 18); criar entrada com Enter mostra "Entrada salva."; mover para a lixeira, `Esc` no diálogo devolvendo o foco e restaurar com o foco no título quando a lista esvazia.
+- Login com senha errada: o foco vai ao aviso, com anel visível, e volta a ele quando o mesmo erro se repete.
+- Amostra de temas e cores (claro + amarelo em alto contraste, escuro + laranja, escuro em alto contraste + rosa, claro + roxo): legíveis, com borda de campo visível e barra de força visível no tema claro.
+- **Não verificado à mão:** a tela de erro de renderização, `prefers-reduced-motion` emulado, o Cmd+K no macOS e, só pelo teclado, o cadastro, a cópia da senha e a troca de preferência de ponta a ponta (os controles foram alcançados com Tab em Configurações e no detalhe, todos com anel de foco, mas a ação em si não foi disparada pelo teclado).
 
 ## Documentation Updates
 

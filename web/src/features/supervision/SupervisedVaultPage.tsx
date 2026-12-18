@@ -54,8 +54,8 @@ function SupervisedVault({ userId }: { userId: string }) {
                 to={`/supervision/${userId}/entries/${entry.id}`}
                 className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface p-4 text-surface-foreground transition-colors hover:bg-muted"
               >
-                <span className="font-medium">{entry.title}</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="font-medium wrap-anywhere">{entry.title}</span>
+                <span className="text-sm text-muted-foreground wrap-anywhere">
                   {entry.login ?? t('vault.list.noLogin')}
                 </span>
                 <span className="text-xs text-muted-foreground">
