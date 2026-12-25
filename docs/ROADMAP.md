@@ -12,6 +12,18 @@ Nenhum item aberto na interface web: com o `keytography-014` ela está consolida
 
 `keytography-007` foi concluído em 2026-10-03, `keytography-008` em 2026-10-04, `keytography-016` em 2026-10-06, `keytography-017` em 2026-10-19, `keytography-009` em 2026-10-23, `keytography-010` em 2026-12-10, `keytography-011` em 2026-12-12, `keytography-012` em 2026-12-13, `keytography-013` em 2026-12-14 e `keytography-018` e `keytography-019` em 2026-12-16 e `keytography-014` em 2026-12-18 (a interface web usa as sessões gerenciadas pelo backend — ver [ADR-0006](./decisions/ADR-0006-backend-managed-sessions.md)). Os planos em `backlog` permanecem assim — promoção para `active` exige aprovação explícita do usuário, registrada no corpo do plano correspondente (ver `docs/plans/README.md`).
 
+## Próximos passos (ordem acordada em 2026-12-25)
+
+Com a interface web consolidada (`keytography-014`), esta é a ordem combinada para seguir. **Nada abaixo é plano ainda:** cada etapa vira plano em `backlog/` pelo `project-plans` e só passa a `active` com aprovação explícita. Etapas que toquem autenticação, segredos ou rede passam pelo [Design Gate](./plans/README.md#design-gate).
+
+1. **Acabamento da interface web** (um plano pequeno): foco depois de navegar entre telas (link "pular para o conteúdo" ou foco no título da tela nova); as verificações que o `014` deixou só em teste (tela de erro de renderização, `prefers-reduced-motion` emulado, cadastro, cópia da senha e troca de preferência só pelo teclado); e a atualização das dependências com avisos no `npm audit` (`react-router`, `undici`, `vite`).
+2. **Escolher o caminho seguinte**, depois da etapa 1:
+   - **Produção** (recomendado primeiro: é o que mais pesa para um gerenciador de senhas): envio real de e-mail (hoje a API só registra no log o token de verificação e de redefinição de senha) e implantação (hospedagem, HTTPS, CORS, segredos, backup do banco).
+   - **Plataformas:** i18n `en`/`es` e, depois, Mobile e Desktop.
+3. **Sem urgência, dependem de decisão de produto:** as ideias de "Evolução futura" abaixo e as limitações aceitas da supervisão do Admin (trilha de auditoria, perfil gravado no access token até ele vencer, detalhe de entrada na lixeira por endereço).
+
+Em aberto, sem ordem: dividir o bundle por rota (hoje cerca de 743 kB, adiado de propósito) e uma rodada de `project-audit` sobre a interface web inteira.
+
 ## Processo e governança
 
 Melhorias do próprio fluxo de trabalho, independentes da interface web (nenhuma depende de `keytography-007` a `014`, `018` ou `019`).
