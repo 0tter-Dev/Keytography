@@ -1,10 +1,10 @@
 ---
 id: keytography-020
-status: review
+status: completed
 type: fix
 requires_pull_request: true
 expected_version_impact: patch
-actual_version_impact: pending
+actual_version_impact: patch
 priority: medium
 sequence: 21
 depends_on: []
@@ -53,7 +53,7 @@ Nenhum deles é explorável em produção do jeito que a interface roda hoje, ma
 
 ## Approval
 
-Em 2026-12-30 o usuário aprovou a ativação e a implementação deste plano ("Merge realizado, vamos à ativação e implementação do `020`"), com o escopo e as decisões 1 a 4 combinadas ao criá-lo em 2026-12-29 (dois planos, 020 antes do 021, só atualizações dentro das faixas atuais, ids 020 e 021). A seção `Invariants And Failure Modes` já constava do plano no [PR #59](https://github.com/0tter-Dev/Keytography/pull/59), que o usuário mergeou antes desta aprovação; o plano não toca nenhuma área sensível do `AGENTS.md`, então não há Design Gate adicional.
+Em 2026-12-29 o usuário aprovou a ativação e a implementação deste plano ("Merge realizado, vamos à ativação e implementação do `020`"), com o escopo e as decisões 1 a 4 combinadas ao criá-lo em 2026-12-29 (dois planos, 020 antes do 021, só atualizações dentro das faixas atuais, ids 020 e 021). A seção `Invariants And Failure Modes` já constava do plano no [PR #59](https://github.com/0tter-Dev/Keytography/pull/59), que o usuário mergeou antes desta aprovação; o plano não toca nenhuma área sensível do `AGENTS.md`, então não há Design Gate adicional.
 
 ## Acceptance Criteria
 
@@ -92,7 +92,7 @@ Nenhuma conhecida até aqui.
 
 ## Implementation Clarifications
 
-Registradas na implementação (2026-12-30), dentro do escopo aprovado; a revisão do PR é a aprovação delas:
+Registradas na implementação (2026-12-29), dentro do escopo aprovado; a revisão do PR é a aprovação delas:
 
 1. **Os 5 pacotes eram `parse5`, `react-router`, `undici`, `vite` e `zod`:** o `parse5` (que só entra pelo `jsdom`) não estava na lista do `Context`, escrita antes do relatório completo do `npm audit`.
 2. **`entities` 8.1.0 → 9.0.0:** é uma dependência indireta (do `parse5`, só nos testes) e a versão maior veio porque o novo `parse5` a declara; nenhuma dependência direta mudou de versão maior e o `package.json` não mudou. Registrado por tocar o critério "nenhuma versão maior".
@@ -111,7 +111,7 @@ Registradas na implementação (2026-12-30), dentro do escopo aprovado; a revis�
 
 ## Verificação manual
 
-Em 2026-12-30, API e servidor de desenvolvimento (Vite 8.4.6) locais, banco descartável apagado ao final e processos parados: entrar com a conta de teste (a sessão foi restaurada ao recarregar), abrir **Nova entrada**, salvar (aviso "Entrada salva.", título de aba genérico) e ver a entrada na lista; o console só mostrou o 401 esperado do refresh antes do login.
+Em 2026-12-29, API e servidor de desenvolvimento (Vite 8.4.6) locais, banco descartável apagado ao final e processos parados: entrar com a conta de teste (a sessão foi restaurada ao recarregar), abrir **Nova entrada**, salvar (aviso "Entrada salva.", título de aba genérico) e ver a entrada na lista; o console só mostrou o 401 esperado do refresh antes do login.
 
 ## Documentation Updates
 
@@ -120,3 +120,19 @@ Em 2026-12-30, API e servidor de desenvolvimento (Vite 8.4.6) locais, banco desc
 - Capabilities: nenhuma (nenhum comportamento muda); `authorized_capabilities` vazio.
 
 ## Outcome
+
+Entregue em 2026-12-29 pelo [PR #60](https://github.com/0tter-Dev/Keytography/pull/60), mergeado na `main` com squash (`0855e70`; aprovado antes do merge). Commit da branch: `36059ec`. O plano foi criado no [PR #59](https://github.com/0tter-Dev/Keytography/pull/59) e ativado e implementado no mesmo PR #60.
+
+**Impacto de versão:** `patch`, como previsto.
+
+**Entregue:** `npm audit fix` dentro das faixas do `package.json` (que não mudou); só o `package-lock.json` foi alterado. Versões: `react-router` 8.4.0 → 8.5.5, `zod` 4.6.5 → 4.6.7, `vite` 8.3.2 → 8.4.6 e, só nos testes, `undici` 8.11.2 → 8.14.1 e `parse5` 8.0.1 → 8.1.1; entre as indiretas, `entities` 8.1.0 → 9.0.0 (versão maior indireta, trazida pelo `parse5`; nenhuma dependência direta mudou de versão maior). O `npm audit` passou de 5 pacotes com aviso (4 altos e 1 crítico) para 0, também depois de `npm ci`.
+
+**Validação:** 698 testes web (o mesmo número de antes) e 194 de backend, repetidos na `main` depois do merge; `tsc`, lint, `format:check` e build sem erros (permanece o aviso de bundle acima de 500 kB); CI verde no PR e na `main`. O bundle foi de 742,65 kB (226,09 kB comprimido) para 738,58 kB (226,82 kB).
+
+**Verificação manual:** com o servidor de desenvolvimento novo (Vite 8.4.6), entrar, restaurar a sessão ao recarregar, abrir **Nova entrada**, salvar (aviso "Entrada salva.", título de aba genérico) e ver a entrada na lista; o console só mostrou o 401 esperado antes do login. Banco descartável apagado e processos parados ao final.
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #60.
+
+**Correção no fechamento:** as datas do `Approval`, de `Implementation Clarifications` e de `Verificação manual` estavam como 2026-12-30; o correto é 2026-12-29 (dia da criação do plano, da aprovação e do merge).
+
+**Limitações:** nenhuma. Os avisos de dependências voltam a aparecer com o tempo; a verificação automática no CI (`npm audit`) continua fora do escopo e sem plano.
