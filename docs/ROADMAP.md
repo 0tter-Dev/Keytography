@@ -12,7 +12,7 @@ Com o `keytography-014` a interface web está consolidada para esta fase; restam
 
 | Priority | Item | Notes |
 | --- | --- | --- |
-| medium | Atualizar as dependências da interface web com avisos de segurança | [keytography-020](./plans/backlog/keytography-020-web-dependency-security-updates.md) — backlog; sem dependências |
+| medium | Atualizar as dependências da interface web com avisos de segurança | [keytography-020](./plans/review/keytography-020-web-dependency-security-updates.md) — em revisão; sem dependências |
 | medium | Acabamento de acessibilidade da interface web | [keytography-021](./plans/backlog/keytography-021-web-accessibility-finishing.md) — backlog; depende de keytography-014, 020 |
 
 `keytography-007` foi concluído em 2026-10-03, `keytography-008` em 2026-10-04, `keytography-016` em 2026-10-06, `keytography-017` em 2026-10-19, `keytography-009` em 2026-10-23, `keytography-010` em 2026-12-10, `keytography-011` em 2026-12-12, `keytography-012` em 2026-12-13, `keytography-013` em 2026-12-14 e `keytography-018` e `keytography-019` em 2026-12-16 e `keytography-014` em 2026-12-18 (a interface web usa as sessões gerenciadas pelo backend — ver [ADR-0006](./decisions/ADR-0006-backend-managed-sessions.md)). Os planos em `backlog` permanecem assim — promoção para `active` exige aprovação explícita do usuário, registrada no corpo do plano correspondente (ver `docs/plans/README.md`).
@@ -21,7 +21,7 @@ Com o `keytography-014` a interface web está consolidada para esta fase; restam
 
 Com a interface web consolidada (`keytography-014`), esta é a ordem combinada para seguir. **Só a etapa 1 já tem planos, e em `backlog`:** as demais ainda não são plano; cada uma vira plano pelo `project-plans` e só passa a `active` com aprovação explícita. Etapas que toquem autenticação, segredos ou rede passam pelo [Design Gate](./plans/README.md#design-gate).
 
-1. **Acabamento da interface web** (dois planos em `backlog`: [020](./plans/backlog/keytography-020-web-dependency-security-updates.md), as dependências com avisos de segurança, e [021](./plans/backlog/keytography-021-web-accessibility-finishing.md), a acessibilidade): foco depois de navegar entre telas (link "pular para o conteúdo" e foco no conteúdo a cada troca de tela); as verificações que o `014` deixou só em teste (tela de erro de renderização, `prefers-reduced-motion` emulado, cadastro, cópia da senha e troca de preferência só pelo teclado); e a atualização das dependências com avisos no `npm audit` (`react-router`, `zod`, `vite` e `undici`).
+1. **Acabamento da interface web** (dois planos: [020](./plans/review/keytography-020-web-dependency-security-updates.md), as dependências com avisos de segurança, e [021](./plans/backlog/keytography-021-web-accessibility-finishing.md), a acessibilidade): foco depois de navegar entre telas (link "pular para o conteúdo" e foco no conteúdo a cada troca de tela); as verificações que o `014` deixou só em teste (tela de erro de renderização, `prefers-reduced-motion` emulado, cadastro, cópia da senha e troca de preferência só pelo teclado); e a atualização das dependências com avisos no `npm audit` (`react-router`, `zod`, `vite` e `undici`).
 2. **Escolher o caminho seguinte**, depois da etapa 1:
    - **Produção** (recomendado primeiro: é o que mais pesa para um gerenciador de senhas): envio real de e-mail (hoje a API só registra no log o token de verificação e de redefinição de senha) e implantação (hospedagem, HTTPS, CORS, segredos, backup do banco).
    - **Plataformas:** i18n `en`/`es` e, depois, Mobile e Desktop.

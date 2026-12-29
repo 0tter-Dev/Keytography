@@ -1,6 +1,6 @@
 ---
 id: keytography-020
-status: backlog
+status: review
 type: fix
 requires_pull_request: true
 expected_version_impact: patch
@@ -28,12 +28,12 @@ Zerar os avisos altos e críticos do `npm audit` em `web/` atualizando as depend
 
 ## Context
 
-Em 2026-12-29, `npm audit` em `web/` apontava 5 avisos (4 altos e 1 crítico), todos com correção disponível por `npm audit fix`:
+Em 2026-12-29, `npm audit` em `web/` apontava 5 pacotes com aviso (4 altos e 1 crítico), todos com correção disponível por `npm audit fix`:
 
 - `react-router` (dependência de execução): os avisos descritos são de renderização no servidor, que a interface (SPA) não usa.
 - `zod` (dependência de execução): consumo de memória ao validar coleções grandes com restrição.
 - `vite` (ferramenta de desenvolvimento e build): o aviso crítico é o servidor de desenvolvimento acessível pela rede.
-- `undici` (só entra pelo `jsdom`, nos testes): vários avisos de negação de serviço e de validação de TLS.
+- `undici` e `parse5` (só entram pelo `jsdom`, nos testes): avisos de negação de serviço e de validação de TLS (`undici`) e de análise de HTML (`parse5`).
 
 Nenhum deles é explorável em produção do jeito que a interface roda hoje, mas deixá-los acumular esconde avisos novos e torna a próxima atualização maior. Ordem decidida no [ROADMAP](../../ROADMAP.md): é o primeiro passo depois da consolidação da interface web (`keytography-014`), antes do acabamento de acessibilidade. Independe de código de tela.
 
@@ -52,6 +52,8 @@ Nenhum deles é explorável em produção do jeito que a interface roda hoje, ma
 - Configurar `npm audit` ou verificação de dependências no CI (candidato a plano próprio).
 
 ## Approval
+
+Em 2026-12-30 o usuário aprovou a ativação e a implementação deste plano ("Merge realizado, vamos à ativação e implementação do `020`"), com o escopo e as decisões 1 a 4 combinadas ao criá-lo em 2026-12-29 (dois planos, 020 antes do 021, só atualizações dentro das faixas atuais, ids 020 e 021). A seção `Invariants And Failure Modes` já constava do plano no [PR #59](https://github.com/0tter-Dev/Keytography/pull/59), que o usuário mergeou antes desta aprovação; o plano não toca nenhuma área sensível do `AGENTS.md`, então não há Design Gate adicional.
 
 ## Acceptance Criteria
 
@@ -88,18 +90,32 @@ Modos de falha:
 
 Nenhuma conhecida até aqui.
 
+## Implementation Clarifications
+
+Registradas na implementação (2026-12-30), dentro do escopo aprovado; a revisão do PR é a aprovação delas:
+
+1. **Os 5 pacotes eram `parse5`, `react-router`, `undici`, `vite` e `zod`:** o `parse5` (que só entra pelo `jsdom`) não estava na lista do `Context`, escrita antes do relatório completo do `npm audit`.
+2. **`entities` 8.1.0 → 9.0.0:** é uma dependência indireta (do `parse5`, só nos testes) e a versão maior veio porque o novo `parse5` a declara; nenhuma dependência direta mudou de versão maior e o `package.json` não mudou. Registrado por tocar o critério "nenhuma versão maior".
+3. **Só o `package-lock.json` mudou** (145 inserções e 102 remoções); as versões diretas ficaram dentro das faixas já aceitas.
+4. **Ambiente de verificação:** a API local só lê os segredos de usuário (`Jwt:Key`) com `ASPNETCORE_ENVIRONMENT=Development`; não é mudança desta entrega.
+
 ## Verification Matrix
 
 | Invariante ou critério | Teste ou verificação | Prova de que falha sem o comportamento |
 | --- | --- | --- |
-| Sem avisos altos ou críticos | `npm audit` | antes da atualização lista 5 avisos (caso negativo, registrado no `Outcome`) |
-| Mesmo comportamento | suíte web inteira, sem alteração de teste | não se aplica |
-| Faixas respeitadas | diff de `package.json` e `package-lock.json` | não se aplica |
+| Sem avisos altos ou críticos | `npm audit` | antes da atualização listava 5 pacotes (4 altos, 1 crítico: caso negativo); depois, 0 |
+| Mesmo comportamento | suíte web inteira, sem alteração de teste (698 testes) | não se aplica |
+| Faixas respeitadas | `package.json` sem diff; lockfile sem salto de versão maior em dependência direta | não se aplica |
+| Lockfile reproduzível | `npm ci` seguido de `npm audit` com 0 avisos | não se aplica |
 | Fluxo principal no navegador | verificação manual | não se aplica |
+
+## Verificação manual
+
+Em 2026-12-30, API e servidor de desenvolvimento (Vite 8.4.6) locais, banco descartável apagado ao final e processos parados: entrar com a conta de teste (a sessão foi restaurada ao recarregar), abrir **Nova entrada**, salvar (aviso "Entrada salva.", título de aba genérico) e ver a entrada na lista; o console só mostrou o 401 esperado do refresh antes do login.
 
 ## Documentation Updates
 
-- `README.md` (raiz): Stack e Quick Start; constatação deliberada de que não mudam, salvo se uma versão citada mudar.
+- `README.md` (raiz): constatação deliberada de que não muda; o Stack não cita versões e os comandos do Quick Start são os mesmos.
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 - Capabilities: nenhuma (nenhum comportamento muda); `authorized_capabilities` vazio.
 
