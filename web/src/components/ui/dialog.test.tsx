@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
 
@@ -58,6 +58,44 @@ describe('foco ao fechar um diálogo aberto por estado', () => {
     await userEvent.click(screen.getByRole('button', { name: 'abrir' }))
     await userEvent.keyboard('{Escape}')
 
+    expect(screen.getByRole('button', { name: 'outro' })).toHaveFocus()
+  })
+
+  it('se a tela já levou o foco a outro elemento, não o tira de lá', async () => {
+    function Moves() {
+      const [open, setOpen] = useState(false)
+      const [moved, setMoved] = useState(false)
+      const other = useRef<HTMLButtonElement>(null)
+      // Como a navegação: depois de a tela mudar, o foco vai ao conteúdo antes de o diálogo devolvê-lo.
+      useEffect(() => {
+        if (moved) other.current?.focus()
+      }, [moved])
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>abrir</button>
+          <button ref={other}>outro</button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogTitle>título</DialogTitle>
+              <DialogDescription>descrição</DialogDescription>
+              <button
+                onClick={() => {
+                  setOpen(false)
+                  setMoved(true)
+                }}
+              >
+                fechar e ir
+              </button>
+            </DialogContent>
+          </Dialog>
+        </>
+      )
+    }
+    render(<Moves />)
+    await userEvent.click(screen.getByRole('button', { name: 'abrir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'fechar e ir' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'outro' })).toHaveFocus()
   })
 

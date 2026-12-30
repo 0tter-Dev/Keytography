@@ -1,5 +1,5 @@
 import { ChevronsLeft, ChevronsRight, Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 import { useRouteTitle } from '@/app/route-title'
@@ -20,21 +20,29 @@ import { useShortcuts } from '@/features/quick-search/use-shortcuts'
 import { cn } from '@/lib/utils'
 import { Emblem, Wordmark } from './Brand'
 import { NavList } from './NavList'
+import { SkipLink } from './SkipLink'
+import { useFocusMainOnNavigate } from './use-focus-main'
+
+const MAIN_ID = 'conteudo-principal'
 
 /**
  * Casca da aplicação: sidebar recolhível no desktop (md+) e barra superior com menu
- * hambúrguer + drawer no mobile.
+ * hambúrguer + drawer no mobile. O conteúdo principal é focável só por programa: o link de pular e
+ * a troca de tela levam o foco a ele.
  */
 export function AppShell() {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
   useRouteTitle()
+  useFocusMainOnNavigate(mainRef)
   const search = useQuickSearch()
   useShortcuts({ searchOpen: search.open, onSearch: search.show })
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
+      <SkipLink target={mainRef} targetId={MAIN_ID} />
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-4 py-3 md:hidden">
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetTrigger asChild>
@@ -95,7 +103,12 @@ export function AppShell() {
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-8">
+      <main
+        ref={mainRef}
+        id={MAIN_ID}
+        tabIndex={-1}
+        className="flex min-w-0 flex-1 flex-col gap-6 p-4 outline-none md:p-8"
+      >
         <Outlet />
       </main>
 

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useSessionStore } from '@/features/auth/session-store'
+import { focusAlreadyMoved } from '@/lib/focus'
 
 /**
  * Se a busca está aberta. Ela vale só para a conta e a tela em que foi aberta: troca de conta ou
@@ -28,6 +29,10 @@ export function useQuickSearch() {
   /** O diálogo não tem botão que o abre (também abre por tecla): o foco volta a quem o tinha. */
   const restoreFocus = useCallback((event: Event) => {
     event.preventDefault()
+    // Escolher uma entrada navega e leva o foco ao conteúdo da tela nova: não o tira de lá.
+    if (focusAlreadyMoved()) {
+      return
+    }
     const target = returnFocusTo.current
     if (target instanceof HTMLElement && target.isConnected) {
       target.focus()
