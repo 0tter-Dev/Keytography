@@ -1,10 +1,10 @@
 ---
 id: keytography-021
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 22
 depends_on: [keytography-014, keytography-020]
@@ -100,7 +100,7 @@ Limitação aceita já existente: a verificação de contraste e a de responsivi
 
 ## Implementation Clarifications
 
-Decisões de meio tomadas na implementação, em 2026-12-30. **Aguardam a confirmação do usuário na revisão deste PR** (a rotina de entrega pede propô-las antes de codar; foram descobertas ao escrever os testes e ao conferir no navegador):
+Decisões de meio tomadas na implementação, em 2026-12-30. **Confirmadas pelo usuário em 2026-12-30, na revisão do PR #62** (a rotina de entrega pede propô-las antes de codar; foram descobertas ao escrever os testes e ao conferir no navegador):
 
 1. **"Mesmo endereço, parâmetros diferentes" lido como parâmetro de rota.** A tela muda quando o **caminho** muda (`/vault/1` para `/vault/2` conta); só a query string ou o hash mudarem não conta. Nenhuma tela autenticada usa query string para trocar de conteúdo hoje.
 2. **Invariante acrescentada (decorre da 2):** diálogo ou gaveta que fecha por causa de uma navegação **não devolve o foco ao botão de origem**, porque isso tiraria o foco do conteúdo da tela nova (no navegador, o Radix devolve o foco ao fim da animação de saída, depois do foco no conteúdo). Foi implementado como `focusAlreadyMoved()` (`lib/focus.ts`) em `DialogContent`, `SheetContent` e na busca rápida. Fechar sem trocar de tela segue devolvendo o foco ao botão de origem.
@@ -145,3 +145,22 @@ Em 2026-12-30, com API em `Development` e banco descartável (`keytography-manua
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 
 ## Outcome
+
+Entregue em 2026-12-30 pelo [PR #62](https://github.com/0tter-Dev/Keytography/pull/62), aprovado e mergeado pelo usuário na `main` com squash (`c3dc824`). Commit da branch: `2651531`. O plano foi criado no [PR #59](https://github.com/0tter-Dev/Keytography/pull/59) e ativado e implementado no PR #62.
+
+**Impacto de versão:** `minor`, como previsto (funcionalidade nova na interface web: link "Pular para o conteúdo" e foco no conteúdo a cada troca de tela; nenhuma mudança de API, contrato ou dependência).
+
+**Entregue:**
+
+- Link "Pular para o conteúdo" (`SkipLink`), primeiro item da área autenticada, visível só ao receber o foco; leva o foco ao `<main id="conteudo-principal">` sem alterar a URL.
+- Foco no conteúdo a cada troca de tela por ação da pessoa (`use-focus-main.ts`), sem rolar a página; não age na primeira carga nem em voltar e avançar (`POP`), nem quando só a query string ou o hash mudam, nem quando o foco já está dentro do conteúdo. A tela de erro e a de endereço inexistente usam o mesmo hook.
+- Diálogo, gaveta e busca rápida não devolvem o foco ao botão de origem quando uma navegação já o levou ao conteúdo (`focusAlreadyMoved()` em `lib/focus.ts`).
+- Documentação: capability `web-interface`, `README.md` da raiz (Current Scope; Quick Start e Stack sem mudança), `web-frontend-conventions.md`, roteiro novo em `running-locally.md`, `STATUS.md` e `ROADMAP.md`.
+
+**Validação:** 719 testes web (eram 698; 21 novos) e 194 de backend; `tsc`, lint, `format:check` e build sem erros (permanece o aviso de bundle acima de 500 kB); CI verde no PR e na `main` depois do merge. O bundle foi de 738,58 kB (226,82 kB comprimido) para 739,64 kB (227,14 kB comprimido). Prova por mutação: 14 mutações (M1 a M14), todas detectadas pelos testes, nenhuma sobrevivente; a tabela está na `Verification Matrix`.
+
+**Verificação manual** (roteiro em `Verificação manual`, banco descartável apagado ao final): link de pular, foco entre telas (menu lateral, conteúdo, busca rápida, login), gaveta no celular e ausência de rolagem; tela de erro de renderização com texto genérico e sem mensagem técnica; movimento reduzido conferido aplicando o corpo da regra sem o `@media` e medindo as durações computadas (a condição do `@media` em si não foi exercida, porque o painel do app não emula a mídia); cadastro, entrada, criação de entrada e troca da cor de destaque só pelo teclado, com anel de foco visível em cada parada. A cópia da senha foi acionada por Enter e rodou, mas o painel nega a escrita no clipboard, então a escrita e a limpeza não foram confirmadas ali (seguem cobertas pelos testes do `009`).
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #62; o usuário aprovou o PR depois de revisá-lo.
+
+**Limitações:** as três de `Known Limitations` seguem em aberto — telas anônimas (login, registro, verificação de e-mail, esqueci e redefinir senha) deixam o foco no corpo da página depois de navegar entre elas (candidata a plano próprio, ainda não planejada); movimento reduzido sem emulação da mídia; cópia da senha sem clipboard real no painel.
