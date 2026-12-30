@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useRef, type ComponentProps } from 'react'
+import { focusAlreadyMoved } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
 /** Diálogo modal acessível (foco preso, `Esc`, ARIA), baseado no Dialog do Radix. Agnóstico de domínio. */
@@ -13,7 +14,8 @@ export const DialogDescription = DialogPrimitive.Description
  * Conteúdo do diálogo. Ao fechar, devolve o foco ao elemento que o tinha quando o diálogo abriu:
  * o Radix só faz isso sozinho com um `DialogTrigger`, e vários diálogos daqui abrem por estado
  * (botão que muda um `open`), o que deixava o foco no `body`. Quem passa `onCloseAutoFocus` e o
- * cancela (`preventDefault`) decide sozinho para onde o foco vai.
+ * cancela (`preventDefault`) decide sozinho para onde o foco vai. Se a tela já levou o foco a outro
+ * elemento (navegar a partir do diálogo leva o foco ao conteúdo da tela nova), ele não é tirado de lá.
  */
 export function DialogContent({
   className,
@@ -40,7 +42,12 @@ export function DialogContent({
           onCloseAutoFocus?.(event)
           const target = opener.current
           opener.current = null
-          if (!event.defaultPrevented && target instanceof HTMLElement && target.isConnected) {
+          if (event.defaultPrevented) {
+            return
+          }
+          if (focusAlreadyMoved()) {
+            event.preventDefault()
+          } else if (target instanceof HTMLElement && target.isConnected) {
             event.preventDefault()
             target.focus()
           }

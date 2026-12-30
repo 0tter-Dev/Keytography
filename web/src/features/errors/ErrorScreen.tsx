@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useDocumentTitle, useRouteTitle } from '@/app/route-title'
 import { Wordmark } from '@/components/layout/Brand'
+import { useFocusMainOnNavigate } from '@/components/layout/use-focus-main'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription } from '@/components/ui/card'
 
@@ -11,8 +12,15 @@ function ErrorFrame({
   description,
   action,
 }: Record<'title' | 'description', string> & { action: ReactNode }) {
+  const mainRef = useRef<HTMLElement>(null)
+  // A tela de erro substitui a casca: sem isto, quem chega nela navegando ficaria com o foco no corpo.
+  useFocusMainOnNavigate(mainRef)
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 p-4 md:p-8">
+    <main
+      ref={mainRef}
+      tabIndex={-1}
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 p-4 outline-none md:p-8"
+    >
       <header className="flex flex-col items-center gap-1 text-center">
         <Wordmark className="text-2xl" />
       </header>

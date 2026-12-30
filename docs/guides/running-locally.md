@@ -258,6 +258,17 @@ Roteiro repetível (o usado na verificação manual do `keytography-014`), com u
 6. **Salvar:** criar uma entrada mostra "Entrada salva." no detalhe; uma falha não mostra.
 7. **Temas × cores:** em uma amostra dos 4 temas (incluindo os de alto contraste) e das 9 cores, o texto sobre o destaque é legível, a borda dos campos aparece e a barra de força é visível.
 
+### Verificando o acabamento de acessibilidade
+
+Roteiro repetível (o usado na verificação manual do `keytography-021`), com um banco descartável (API em `ASPNETCORE_ENVIRONMENT=Development`, senão o segredo do JWT não é lido) e uma conta verificada com algumas entradas:
+
+1. **Link de pular:** recarregue uma tela da área autenticada e aperte Tab uma vez: aparece "Pular para o conteúdo" no canto, com o anel de foco. Enter leva o foco ao conteúdo (a URL não ganha `#`), e o Tab seguinte vai ao primeiro controle da tela, não à barra lateral.
+2. **Foco entre telas:** em **Cofre**, Tab até uma entrada e Enter; pelo menu lateral; pela busca rápida (Ctrl+K, digitar, Enter); com a tecla `n`: em todos, o foco fica no conteúdo da tela nova e o Tab seguinte vai ao primeiro controle dela. Voltar e avançar do navegador e F5 não movem o foco. Esc na busca devolve o foco a quem o tinha.
+3. **Gaveta (375 px):** abra o menu pelo teclado e escolha um item: a gaveta fecha com o foco no conteúdo, não no botão do menu. Escolher o item da tela em que você já está devolve o foco ao botão do menu.
+4. **Tela de erro de renderização:** faça uma tela lançar um erro com uma alteração local descartável (por exemplo, um `throw` no início de `HealthPage`; **nunca commite**, desfaça com `git checkout`) e abra `/`: o texto é genérico, sem mensagem técnica, e o foco está no conteúdo da tela de erro.
+5. **Movimento reduzido:** o painel de navegador do app não emula `prefers-reduced-motion`. No Chrome (DevTools, **Rendering**, "Emulate CSS media feature prefers-reduced-motion") abra a busca e a gaveta e confira que não animam; sem isso, aplique o corpo da regra de `index.css`, sem o `@media`, e confira as durações computadas.
+6. **Só pelo teclado:** cadastro (Tab entre os campos e Enter), entrada, criar uma entrada, copiar a senha (Enter no botão) e trocar uma preferência em **Configurações** com as setas, sempre com o anel de foco visível em cada parada. A escrita no clipboard exige um navegador que a permita (o painel do app a nega).
+
 **Scripts úteis (em `web/`):**
 
 | Comando | O que faz |

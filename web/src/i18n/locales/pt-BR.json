@@ -35,6 +35,7 @@
   },
   "nav": {
     "label": "Navegação principal",
+    "skipToContent": "Pular para o conteúdo",
     "home": "Início",
     "vault": "Cofre",
     "supervision": "Supervisão",
