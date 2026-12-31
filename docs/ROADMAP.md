@@ -14,13 +14,18 @@ Com o `keytography-014` a interface web está consolidada para esta fase, e os d
 
 ## Próximos passos (ordem acordada em 2026-12-25)
 
-Com a interface web consolidada (`keytography-014`), esta é a ordem combinada para seguir. **Só a etapa 1 teve planos (os dois concluídos):** as demais ainda não são plano; cada uma vira plano pelo `project-plans` e só passa a `active` com aprovação explícita. Etapas que toquem autenticação, segredos ou rede passam pelo [Design Gate](./plans/README.md#design-gate).
+Com a interface web consolidada (`keytography-014`), esta é a ordem combinada para seguir. **A etapa 1 está concluída e a etapa 2 (Produção, decidida em 2026-12-30) tem seis planos em `backlog`:** as demais ainda não são plano; cada uma vira plano pelo `project-plans` e só passa a `active` com aprovação explícita. Etapas que toquem autenticação, segredos ou rede passam pelo [Design Gate](./plans/README.md#design-gate).
 
 1. **Acabamento da interface web** (dois planos: [020](./plans/completed/keytography-020-web-dependency-security-updates.md), as dependências com avisos de segurança, concluído, e [021](./plans/completed/keytography-021-web-accessibility-finishing.md), a acessibilidade, concluído): foco depois de navegar entre telas (link "pular para o conteúdo" e foco no conteúdo a cada troca de tela); as verificações que o `014` deixou só em teste (tela de erro de renderização, `prefers-reduced-motion` emulado, cadastro, cópia da senha e troca de preferência só pelo teclado); e a atualização das dependências com avisos no `npm audit` (`react-router`, `zod`, `vite` e `undici`).
-2. **Escolher o caminho seguinte** (a etapa 1 está concluída; é a próxima decisão):
-   - **Produção** (recomendado primeiro: é o que mais pesa para um gerenciador de senhas): envio real de e-mail (hoje a API só registra no log o token de verificação e de redefinição de senha) e implantação (hospedagem, HTTPS, CORS, segredos, backup do banco).
-   - **Plataformas:** i18n `en`/`es` e, depois, Mobile e Desktop.
-3. **Sem urgência, dependem de decisão de produto:** as ideias de "Evolução futura" abaixo e as limitações aceitas da supervisão do Admin (trilha de auditoria, perfil gravado no access token até ele vencer, detalhe de entrada na lixeira por endereço).
+2. **Produção** (é o que mais pesa para um gerenciador de senhas): hoje a API só registra no log o token de verificação e de redefinição de senha, não limita tentativas e foi pensada só para desenvolvimento. Hospedagem decidida: VPS com Docker Compose e proxy com HTTPS automático, interface em `app.<domínio>` e API em `api.<domínio>` (mesmo site, por causa do cookie `SameSite=Strict`), e e-mail por SMTP. Seis planos, **nesta ordem** (cada um é um PR; todos, menos o 025, passam pelo Design Gate):
+   1. [022](./plans/backlog/keytography-022-api-production-hardening.md): endurecimento da API para produção (validação da configuração, proxy confiável, cookie sempre `Secure`, HSTS, cabeçalhos e `no-store`).
+   2. [023](./plans/backlog/keytography-023-auth-rate-limiting.md): limite de tentativas nos endpoints de autenticação (por endereço e por endereço + conta, `429`, mensagem na interface).
+   3. [024](./plans/backlog/keytography-024-real-email-delivery.md): envio real de e-mail por SMTP (MailKit) em segundo plano, reenvio da verificação e teto por destinatário.
+   4. [025](./plans/backlog/keytography-025-web-email-links-and-resend.md): links nos e-mails (token no fragmento) e "Reenviar e-mail" na interface.
+   5. [026](./plans/backlog/keytography-026-deployment.md): implantação com Docker Compose, proxy com HTTPS automático, CSP, segredos e guia, incluindo a criação do primeiro `Admin` antes de abrir ao público.
+   6. [027](./plans/backlog/keytography-027-database-backup-and-restore.md): backup cifrado do SQLite com retenção, e restauração testada que não reativa sessões nem tokens.
+3. **Plataformas** (depois da Produção, ainda sem plano): i18n `en`/`es` e, depois, Mobile e Desktop.
+4. **Sem urgência, dependem de decisão de produto:** as ideias de "Evolução futura" abaixo e as limitações aceitas da supervisão do Admin (trilha de auditoria, perfil gravado no access token até ele vencer, detalhe de entrada na lixeira por endereço).
 
 Em aberto, sem ordem: dividir o bundle por rota (hoje cerca de 743 kB, adiado de propósito) e uma rodada de `project-audit` sobre a interface web inteira.
 
