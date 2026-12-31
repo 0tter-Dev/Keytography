@@ -1,6 +1,6 @@
 ---
 id: keytography-022
-status: backlog
+status: active
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -40,12 +40,13 @@ Toca autenticação (cookie de sessão), segredos e rede: passa pelo [Design Gat
 
 ## Scope
 
-- **Validação de configuração em `Production`** (falha ao subir, com mensagem que nomeia a chave e **nunca** imprime valores): `Jwt:Key` com pelo menos 32 bytes; `Recovery:PrivateKeyPem` válida; `ConnectionStrings:Keytography` explícita (sem o padrão relativo); `Cors:AllowedOrigins` explícita, só origens absolutas `https`, sem curinga nem caminho; `AllowedHosts` diferente de `*`; e a topologia do proxy declarada (abaixo). Em `Development` e nos testes nada muda.
+- **Validação de configuração em `Production`** (falha ao subir, com mensagem que nomeia a chave e **nunca** imprime valores): `Jwt:Key` com pelo menos 32 bytes (UTF-8); `Recovery:PrivateKeyPem` com **parte privada** e RSA de **pelo menos 2048 bits** (a validação só lê a chave do `IRecoveryKeyProvider`; `RecoveryKeyProvider` e a criptografia não mudam); `ConnectionStrings:Keytography` com `Data Source` em **caminho absoluto** (o `appsettings.json` já traz o padrão relativo `keytography.db`, então "explícita" não se detecta pela ausência); `Cors:AllowedOrigins` explícita, só origens absolutas `https`, sem curinga nem caminho; `AllowedHosts` diferente de `*`; e a topologia do proxy declarada (abaixo). Em `Development` e nos testes nada muda.
 - **Proxy confiável:** `ForwardedHeaders` (`X-Forwarded-For`/`-Proto`) honrados **só** de proxies declarados em `Proxy:KnownNetworks` (CIDR). Em `Production` é obrigatório declarar `Proxy:KnownNetworks` ou `Proxy:Direct=true` (API exposta sem proxy, cabeçalhos ignorados); sem isso a API não sobe. O endereço do cliente que o 023 usará vem daqui.
 - **Cookie de refresh sempre `Secure` em `Production`**, independentemente do esquema visto pela requisição; `Sessions:ForceSecureCookie` continua valendo fora de `Production`.
 - **HSTS** em respostas HTTPS de `Production` (`max-age` configurável; sem `includeSubDomains` nem `preload` por padrão). O redirecionamento HTTP para HTTPS fica no proxy (026).
-- **Cabeçalhos nas respostas da API:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` e `Cache-Control: no-store` nas respostas de `/auth/*`, `/vault/*` e `/passwords/*` (carregam tokens e senhas).
-- **Erros inesperados em `Production`** respondem `500` genérico (sem mensagem, pilha, nem trecho da configuração) e são registrados no log.
+- **Cabeçalhos nas respostas da API, em **todos** os ambientes (para serem testáveis):** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` e `Cache-Control: no-store` nas respostas de `/auth/*`, `/vault/*` (inclui `/vault/password-evaluation/recalculate`) e `/passwords/*` (carregam tokens e senhas).
+- **Erros inesperados em `Production`** respondem `500` genérico (sem mensagem, pilha, nem trecho da configuração) por um **tratador de exceção explícito** (hoje não existe; sem ele o servidor de teste relança a exceção em vez de responder `500`), e são registrados no log.
+- **O que vale só em `Production`:** a validação, o cookie `Secure` forçado, o HSTS e o `500` genérico. Cabeçalhos de segurança e `no-store` valem em todos os ambientes.
 - `ADR-0009`, índice de ADRs e seção da capability sobre configuração e topologia de produção.
 - Testes novos com a prova por mutação registrada na `Verification Matrix`.
 
@@ -58,14 +59,16 @@ Toca autenticação (cookie de sessão), segredos e rede: passa pelo [Design Gat
 
 ## Approval
 
+Aprovado pelo usuário em 2026-12-31, depois da revisão do plano contra o código atual: "Concordo com os ajustes e as recomendações, então pode prosseguir para definirmos isso em um PR documental". Os ajustes aprovados: string de conexão validada por caminho absoluto; chave de recuperação com parte privada e pelo menos 2048 bits (só leitura, sem mudar o provedor da chave); tratador de exceção explícito para o `500` genérico; teste de HSTS com host que não seja `localhost`; cabeçalhos de segurança e `no-store` em todos os ambientes e o resto só em `Production`; o health check do `026` precisa enviar o `Host` real; e `026` passa a depender também do `024`. A aprovação cobre o plano, incluindo `Invariants And Failure Modes`, `Known Limitations` e a leitura e atualização da capability de `authorized_capabilities`; o texto final dessas seções e os detalhes de `Implementation Clarifications` são revisados pelo usuário no PR que ativa o plano. Esta mudança toca autenticação (cookie de sessão) e segredos: a aprovação humana explícita exigida pelo `AGENTS.md` é a deste registro.
+
 ## Acceptance Criteria
 
-- Em `Production`, cada configuração insegura da lista do `Scope` (uma por vez: `Jwt:Key` ausente ou curta, chave de recuperação inválida, string de conexão padrão, `Cors:AllowedOrigins` ausente, com `http`, com curinga ou com caminho, `AllowedHosts` `*`, topologia do proxy não declarada) faz a API falhar ao subir, com mensagem que nomeia a chave e não contém o valor.
+- Em `Production`, cada configuração insegura da lista do `Scope` (uma por vez: `Jwt:Key` ausente ou com menos de 32 bytes, chave de recuperação inválida, só com a parte pública ou com menos de 2048 bits, string de conexão com caminho relativo, `Cors:AllowedOrigins` ausente, com `http`, com curinga ou com caminho, `AllowedHosts` `*`, topologia do proxy não declarada) faz a API falhar ao subir, com mensagem que nomeia a chave e não contém o valor.
 - Com a configuração válida em `Production`, `GET /health` responde `200` e `Set-Cookie` do refresh traz `Secure`, `HttpOnly`, `SameSite=Strict` e `Path=/auth`, mesmo numa requisição `http` simples.
 - `X-Forwarded-For` e `X-Forwarded-Proto` enviados por um cliente fora de `Proxy:KnownNetworks` não alteram o endereço do cliente nem o esquema; enviados por um proxy declarado, alteram.
-- Respostas de `/auth/*`, `/vault/*` e `/passwords/*` trazem `Cache-Control: no-store`; toda resposta traz os cabeçalhos de segurança listados; HSTS aparece só em respostas HTTPS de `Production`.
+- Respostas de `/auth/*`, `/vault/*` e `/passwords/*` trazem `Cache-Control: no-store`; toda resposta, em qualquer ambiente, traz os cabeçalhos de segurança listados; HSTS aparece só em respostas HTTPS de `Production` (num host que não seja `localhost`).
 - Uma exceção não tratada em `Production` responde `500` sem mensagem nem pilha no corpo.
-- Em `Development` e nos 194 testes atuais nada muda de comportamento.
+- Em `Development` e nos 194 testes atuais nenhum comportamento funcional muda (só entram os cabeçalhos de segurança e `no-store`).
 - `docs/reference/openapi.json` e `web/src/api/schema.d.ts` permanecem sem alteração.
 - O `README.md` da raiz reflete o estado real (seção de produção e configuração obrigatória).
 - O CI permanece verde.
@@ -95,6 +98,9 @@ Modos de falha:
 - **Origem com barra final, maiúsculas ou porta:** normalizada pela mesma regra do CSRF de `refresh`/`logout` (`AllowedOrigins`), nunca aceita pela metade.
 - **Variável de ambiente em lista** (`Cors__AllowedOrigins__0`, `Proxy__KnownNetworks__0`): lida como lista; item vazio é erro, não "sem restrição".
 - **HSTS de uma requisição HTTP:** não é emitido (o navegador o ignoraria, e emitir pode confundir um teste); `preload` e `includeSubDomains` ficam desligados por padrão por serem difíceis de desfazer.
+- **Chave de recuperação só com a parte pública, ou RSA curta:** `ImportFromPem` aceita as duas e o erro só apareceria ao recuperar um cofre; a validação de produção as recusa ao subir.
+- **`AllowedHosts` restrito e o health check do `026`:** uma chamada a `localhost` receberia `400`; o health check do contêiner precisa enviar o `Host` real (registrado no `026`).
+- **HSTS em `localhost`:** o middleware o ignora por padrão em `localhost`, `127.0.0.1` e `[::1]`; o teste usa outro host para não dar falso negativo.
 - **Falha ao validar por exceção do próprio validador:** conta como falha de configuração (a API não sobe), nunca como "validado".
 - **Reinício:** a validação roda a cada subida; nada fica em cache entre execuções.
 
@@ -106,16 +112,24 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 - A validação é de formato e de presença: não prova que o segredo é forte além do tamanho mínimo, nem que a chave de recuperação é a que cifrou o cofre existente.
 - A API não verifica se o proxy realmente termina o TLS; confia na declaração de `Proxy:KnownNetworks`.
 
+## Implementation Clarifications
+
+- Ordem do pipeline: cabeçalhos de proxy primeiro, depois tratador de exceção, HSTS, CORS, autenticação. O filtro de hosts (`AllowedHosts`) do framework roda antes de tudo.
+- Os nomes exatos da API de proxies confiáveis no .NET 10 (`KnownIPNetworks` ou `KnownNetworks`) são conferidos na documentação ao implementar; as chaves de configuração do projeto (`Proxy:KnownNetworks`, `Proxy:Direct`) não dependem disso.
+- A validação de `Production` roda no início de `Program.cs`, depois de `Build()` (com a configuração de teste já mesclada), pelo mesmo caminho do `fail-fast` atual de `Jwt:Key`.
+- Os testes de `Production` usam `WebApplicationFactory` com o ambiente `Production` e configuração válida mínima; o caso do `500` injeta uma rota que lança exceção só no teste.
+- `LoggingEmailSender` continua gravando o token no log em `Information`: a recusa disso em `Production` é do `024`, e por isso o `026` passa a depender do `024`.
+
 ## Verification Matrix
 
 | Invariante ou critério | Teste ou verificação | Prova de que falha sem o comportamento |
 | --- | --- | --- |
-| 1 e 2: configuração insegura recusada, sem valor na mensagem | teste de inicialização em `Production`, um caso por chave (e a mensagem não contém o valor) | remover cada regra, uma por vez: o caso correspondente passa a subir e falha |
+| 1 e 2: configuração insegura recusada, sem valor na mensagem | teste de inicialização em `Production`, um caso por chave, incluindo chave de recuperação só pública, RSA curta e conexão relativa (e a mensagem não contém o valor) | remover cada regra, uma por vez: o caso correspondente passa a subir e falha |
 | 3: cookie `Secure` | teste de login em `Production` por `http` simples | remover a regra: cookie sem `Secure`, falha |
 | 4: proxy declarado | teste com cliente fora e dentro da rede declarada | confiar em qualquer origem: o caso "fora da rede" falha |
 | 5: `no-store` | teste nas três famílias de rota | remover o cabeçalho de uma família: falha |
-| 6: erro genérico | teste com rota que lança exceção em `Production` | devolver a mensagem: falha |
-| Cabeçalhos de segurança e HSTS | teste por resposta HTTPS e HTTP | remover cada cabeçalho: falha |
+| 6: erro genérico | teste com rota que lança exceção em `Production` (o tratador explícito responde `500`) | devolver a mensagem, ou tirar o tratador: falha |
+| Cabeçalhos de segurança e HSTS | teste por resposta HTTPS (host que não seja `localhost`) e HTTP | remover cada cabeçalho: falha |
 | 7 e testes atuais | os 194 testes existentes | qualquer regressão em `Development` falha |
 | Verificação manual | roteiro no `Outcome` | não se aplica |
 

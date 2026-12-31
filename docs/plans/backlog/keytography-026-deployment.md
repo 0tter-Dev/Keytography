@@ -7,7 +7,7 @@ expected_version_impact: minor
 actual_version_impact: pending
 priority: high
 sequence: 27
-depends_on: [keytography-022]
+depends_on: [keytography-022, keytography-024]
 authorized_capabilities:
   - docs/capabilities/authentication-and-users/README.md
   - docs/capabilities/web-interface/README.md
@@ -37,7 +37,7 @@ Poder colocar o Keytography no ar em um VPS com um comando reproduzível: imagen
 
 ## Context
 
-O `022` deixou a API segura para produção e atrás de um proxy confiável; este plano entrega o resto da infraestrutura. O [PROJECT-ARCHITECTURE.md](../../PROJECT-ARCHITECTURE.md) registra hoje a infraestrutura como "majoritariamente manual" e Docker apenas como candidato a uma fase futura; esta entrega **decide** essa fase (aprovado no planejamento, 2026-12-30: VPS, Docker Compose e proxy com HTTPS automático) e o documento é atualizado. A topologia é a do `ADR-0009` (`022`): `app.<domínio>` serve a interface e `api.<domínio>` a API, ambos no mesmo domínio registrável, porque o cookie de refresh é `SameSite=Strict` e a rota `/vault` da interface colide com a da API em um mesmo host.
+O `022` deixou a API segura para produção e atrás de um proxy confiável, e o `024` trocou o log de tokens pelo envio real de e-mail (sem ele, uma implantação pública gravaria os tokens de verificação e de redefinição no log); este plano entrega o resto da infraestrutura. O [PROJECT-ARCHITECTURE.md](../../PROJECT-ARCHITECTURE.md) registra hoje a infraestrutura como "majoritariamente manual" e Docker apenas como candidato a uma fase futura; esta entrega **decide** essa fase (aprovado no planejamento, 2026-12-30: VPS, Docker Compose e proxy com HTTPS automático) e o documento é atualizado. A topologia é a do `ADR-0009` (`022`): `app.<domínio>` serve a interface e `api.<domínio>` a API, ambos no mesmo domínio registrável, porque o cookie de refresh é `SameSite=Strict` e a rota `/vault` da interface colide com a da API em um mesmo host.
 
 O banco é SQLite com uma só instância (a DEK fica em cache no processo, ADR-0002): não há escala horizontal. O primeiro usuário cadastrado recebe `Admin` automaticamente e o `Admin` lê os cofres de todos (somente leitura): portanto, **quem cadastrar primeiro um sistema aberto à internet vira `Admin`**. O procedimento de implantação precisa criar o `Admin` antes de abrir o acesso público.
 
@@ -106,6 +106,7 @@ Modos de falha:
 - **Relógio do servidor errado:** certificados e JWT falham; o guia pede sincronização de horário no host.
 - **Ordem de subida:** a API pode demorar a ficar saudável; o proxy responde `502` até lá, sem expor detalhe.
 - **Segredo perdido ou trocado:** perder a chave de recuperação impede recuperar cofres de quem esqueceu a senha; trocar `Jwt__Key` derruba as sessões (o guia explica as duas coisas).
+- **`AllowedHosts` restrito e o `HEALTHCHECK`:** a API só aceita o `Host` declarado (`022`); uma chamada a `localhost` receberia `400` e o contêiner ficaria `unhealthy`. O `HEALTHCHECK` e o teste de fumaça enviam o `Host` real (`api.<domínio>`).
 - **Cabeçalhos de proxy forjados pela internet:** o cliente externo não chega à API sem passar pelo proxy, e o proxy sobrescreve `X-Forwarded-*`.
 
 ## Known Limitations
@@ -132,6 +133,7 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 | 8: build da interface | teste do build sem o argumento | build sem erro com o padrão de desenvolvimento: falha |
 | CSP e cabeçalhos | teste de fumaça nos cabeçalhos + console do navegador na verificação manual | afrouxar a CSP: falha |
 | Não rodar como root | teste de fumaça (`id` no contêiner) | remover `USER`: falha |
+| `HEALTHCHECK` com `AllowedHosts` restrito | teste de fumaça: o contêiner da API fica `healthy` | chamar `localhost` sem o `Host` real: `400`, contêiner `unhealthy`, falha |
 
 ## Documentation Updates
 
