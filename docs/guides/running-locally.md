@@ -58,7 +58,7 @@ Desde `keytography-016`, o login cria uma sessão no banco: o access token (JWT)
 | `Sessions:RotationGraceSeconds` | 10 | janela em que o refresh token anterior ainda é aceito (requisições simultâneas) |
 | `Sessions:MaxSessionsPerMember` | 5 | teto de sessões simultâneas de um `Member`, de 1 a 100 (a menos recentemente usada é encerrada ao passar dele) |
 | `Sessions:MaxSessionsPerAdmin` | 10 | teto de sessões simultâneas de um `Admin`, de 1 a 100 |
-| `Sessions:ForceSecureCookie` | `false` | marca o cookie de refresh como `Secure` mesmo em requisições HTTP (proxy que termina TLS) |
+| `Sessions:ForceSecureCookie` | `false` | marca o cookie de refresh como `Secure` mesmo em requisições HTTP, fora de `Production` (em `Production` ele é sempre `Secure`) |
 
 Valores fora do intervalo aceito (todos de no mínimo 1, com tetos de 1 dia para o access token, 30 dias de inatividade, 365 dias absolutos e 5 minutos de tolerância) fazem a API falhar ao iniciar. Para testar a renovação sem esperar, use `Sessions__AccessTokenMinutes=1`. O CORS da API permite credenciais apenas para as origens listadas em `Cors:AllowedOrigins` (por padrão, o servidor do Vite em `localhost:5173`), e `refresh`/`logout` recusam (403) um `Origin` presente que não esteja nessa lista; quem decide se o cookie é enviado é o navegador (`SameSite=Strict`, host e `Path=/auth`); com `curl`, use um cookie jar (`-c` e `-b`).
 
@@ -124,7 +124,35 @@ dotnet user-secrets set "Recovery:PrivateKeyPem" "$(openssl genrsa 3072 2>/dev/n
 
 Ou, sem `openssl`, gere via .NET (`RSA.Create(3072).ExportRSAPrivateKeyPem()`) em um script descartável e cole o resultado no comando acima. Sem `Recovery:PrivateKeyPem` configurado, a API lança uma exceção clara no startup. Os testes automatizados geram sua própria chave descartável a cada execução — não precisam desta configuração.
 
-**Atenção:** esta é a chave mais sensível do sistema — quem a possui pode decifrar o cofre de qualquer usuário (ver "Consequences" no ADR-0001). Em ambiente local isso é aceitável; a proteção adequada dela em produção ainda precisa ser desenhada.
+**Atenção:** esta é a chave mais sensível do sistema — quem a possui pode decifrar o cofre de qualquer usuário (ver "Consequences" no ADR-0001). Em ambiente local isso é aceitável; em `Production` a chave precisa ter a parte privada e pelo menos 2048 bits (a API recusa subir sem isso), e a proteção dela em produção fica com quem implanta (ver [Rodando a API em Production](#rodando-a-api-em-production)).
+
+## Rodando a API em Production
+
+Em `ASPNETCORE_ENVIRONMENT=Production` ([ADR-0009](../decisions/ADR-0009-production-topology-and-configuration.md), `keytography-022`) a API **recusa subir** com configuração de desenvolvimento ou insegura; a mensagem nomeia a chave e o motivo, nunca o valor. Em desenvolvimento nada disso é exigido.
+
+| Chave | Exigência em `Production` |
+| --- | --- |
+| `Jwt:Key` | pelo menos 32 bytes |
+| `Recovery:PrivateKeyPem` | PEM RSA com a parte privada e pelo menos 2048 bits |
+| `ConnectionStrings:Keytography` | `Data Source` com caminho **absoluto** (o padrão relativo é só de desenvolvimento) |
+| `Cors:AllowedOrigins` | lista explícita de origens `https` absolutas, sem curinga, caminho, consulta nem usuário (`Cors__AllowedOrigins__0=https://app.exemplo.com`) |
+| `AllowedHosts` | nomes de host da API separados por `;`, nunca `*` |
+| `Proxy:KnownNetworks` **ou** `Proxy:Direct` | as redes CIDR do proxy (`Proxy__KnownNetworks__0=172.16.0.0/12`; `/0` é recusado) **ou** `Proxy__Direct=true` (API exposta sem proxy, `X-Forwarded-*` ignorados); só um dos dois |
+| `Hsts:MaxAgeDays` | opcional, de 1 a 730 (padrão 30); HSTS só em respostas HTTPS, sem `includeSubDomains` nem `preload` |
+
+Em `Production` o cookie de refresh é sempre `Secure`, o erro inesperado responde `500` genérico (a exceção vai para o log) e `X-Forwarded-For`/`-Proto` só são honrados de `Proxy:KnownNetworks`.
+
+Para conferir localmente (banco descartável, nunca o seu `keytography.db`), em um terminal POSIX, na raiz do repositório; `--no-launch-profile` evita que o perfil de execução force `Development`:
+
+```bash
+export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://localhost:5247
+export ConnectionStrings__Keytography="Data Source=$PWD/src/Keytography.Api/keytography-manual.db"
+export Jwt__Key="$(openssl rand -base64 48)" Recovery__PrivateKeyPem="$(openssl genrsa 3072 2>/dev/null)"
+export Cors__AllowedOrigins__0=https://app.exemplo.test AllowedHosts=localhost Proxy__Direct=true
+dotnet run --project src/Keytography.Api --no-launch-profile
+```
+
+No Git Bash do Windows use `$(pwd -W)` no lugar de `$PWD` (o `dotnet` não entende o caminho `/e/...`). Tire uma variável de cada vez e a API deve falhar ao subir nomeando a chave. Apague `keytography-manual.db` ao terminar. Os testes automáticos (`dotnet test`) cobrem cada caso (`ProductionHardeningTests`).
 
 ## Ferramentas locais (dotnet-ef)
 

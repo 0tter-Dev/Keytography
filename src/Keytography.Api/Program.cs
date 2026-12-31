@@ -4,6 +4,7 @@ using Keytography.Api.Health;
 using Keytography.Api.OpenApi;
 using Keytography.Api.PasswordEvaluation;
 using Keytography.Api.PasswordGeneration;
+using Keytography.Api.Production;
 using Keytography.Api.Vault;
 using Keytography.Domain;
 using Keytography.Domain.PasswordEvaluation;
@@ -11,6 +12,8 @@ using Keytography.Domain.PasswordEvaluation.Criteria;
 using Keytography.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
@@ -62,7 +65,39 @@ builder.Services.AddOptions<SessionLifetimeOptions>()
         return true;
     })
     .ValidateOnStart();
+// Em Production o cookie de refresh e sempre Secure, mesmo que Sessions:ForceSecureCookie tenha sido
+// esquecido ou desligado e que a requisicao chegue como HTTP (atras do proxy que termina o TLS).
+builder.Services.AddOptions<SessionLifetimeOptions>()
+    .PostConfigure<IHostEnvironment>((options, environment) =>
+    {
+        if (environment.IsProduction())
+        {
+            options.ForceSecureCookie = true;
+        }
+    });
 builder.Services.AddScoped<SessionService>();
+
+// Proxy reverso (keytography-022): X-Forwarded-For/-Proto so sao honrados de quem estiver em
+// Proxy:KnownNetworks; a lista de proxies avulsos padrao (loopback) e descartada.
+builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<IConfiguration>((options, configuration) =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownProxies.Clear();
+    options.KnownIPNetworks.Clear();
+    foreach (var network in ProxySettings.Read(configuration).KnownNetworks)
+    {
+        options.KnownIPNetworks.Add(network);
+    }
+});
+
+// HSTS so em Production; sem includeSubDomains nem preload (dificeis de desfazer).
+builder.Services.AddOptions<HstsOptions>().Configure<IConfiguration>((options, configuration) =>
+{
+    options.MaxAge = TimeSpan.FromDays(configuration.GetValue("Hsts:MaxAgeDays", 30));
+    options.IncludeSubDomains = false;
+    options.Preload = false;
+});
 
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IDekCache, MemoryDekCache>();
@@ -124,6 +159,16 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+// Em Production a API recusa subir com configuracao de desenvolvimento ou insegura (keytography-022).
+// Roda antes das demais checagens para que as mensagens nomeiem a chave sem imprimir o valor.
+if (app.Environment.IsProduction())
+{
+    ProductionConfigurationValidator.ThrowIfInvalid(app.Configuration);
+}
+
+var proxySettings = ProxySettings.Read(app.Configuration);
+proxySettings.ThrowIfInvalid();
+
 // Checagem de "fail-fast": falha alto e cedo se a chave nao estiver configurada,
 // lendo de app.Configuration (ja com os overrides de teste mesclados).
 if (string.IsNullOrEmpty(app.Configuration["Jwt:Key"]))
@@ -135,6 +180,25 @@ if (string.IsNullOrEmpty(app.Configuration["Jwt:Key"]))
 // Forca a construcao aqui (fail-fast): valida e faz o parse do PEM logo no startup,
 // em vez de falhar de forma tardia e confusa na primeira operacao de cofre.
 app.Services.GetRequiredService<IRecoveryKeyProvider>();
+
+// Cabecalhos de proxy primeiro, so quando ha proxy declarado (Proxy:Direct ou nada declarado: ignorados).
+if (proxySettings.KnownNetworks.Count > 0)
+{
+    app.UseTrustedForwardedHeaders();
+}
+
+app.UseResponseHardening();
+
+if (app.Environment.IsProduction())
+{
+    // Erro inesperado: 500 generico, sem mensagem nem pilha (a excecao vai para o log).
+    app.UseExceptionHandler(errorApp => errorApp.Run(context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        return context.Response.WriteAsJsonAsync(new { status = 500, title = "Erro interno." });
+    }));
+    app.UseHsts();
+}
 
 app.UseCors(WebCorsPolicy);
 app.UseAuthentication();

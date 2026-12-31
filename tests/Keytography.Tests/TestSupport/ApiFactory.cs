@@ -15,6 +15,8 @@ namespace Keytography.Tests.TestSupport;
 public class ApiFactory : WebApplicationFactory<Program>, IDisposable
 {
     private readonly IReadOnlyDictionary<string, string?> _extraConfiguration;
+    private readonly string? _environment;
+    private readonly Action<IServiceCollection>? _configureServices;
 
     // Construtor sem parametros: o xUnit o usa para IClassFixture<ApiFactory>.
     public ApiFactory()
@@ -23,9 +25,16 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
     }
 
     /// <param name="extraConfiguration">Configuracao adicional (ex.: Sessions:*), aplicada por cima da base.</param>
-    internal ApiFactory(IReadOnlyDictionary<string, string?> extraConfiguration)
+    /// <param name="environment">Ambiente do host (padrao do WebApplicationFactory: Development).</param>
+    /// <param name="configureServices">Ajustes de DI do teste, aplicados depois dos da base.</param>
+    internal ApiFactory(
+        IReadOnlyDictionary<string, string?> extraConfiguration,
+        string? environment = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         _extraConfiguration = extraConfiguration;
+        _environment = environment;
+        _configureServices = configureServices;
     }
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"keytography-test-{Guid.NewGuid():N}.db");
@@ -44,6 +53,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (_environment is not null)
+        {
+            builder.UseEnvironment(_environment);
+        }
+
         builder.ConfigureAppConfiguration((_, configBuilder) =>
         {
             configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
@@ -72,6 +86,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
             services.RemoveAll<IDekCache>();
             services.AddSingleton<IDekCache>(provider => new RecordingDekCache(
                 new MemoryDekCache(provider.GetRequiredService<IMemoryCache>())));
+
+            _configureServices?.Invoke(services);
         });
     }
 
