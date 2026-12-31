@@ -1,6 +1,6 @@
 ---
 id: keytography-022
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -115,7 +115,11 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 ## Implementation Clarifications
 
 - Ordem do pipeline: cabeçalhos de proxy primeiro, depois tratador de exceção, HSTS, CORS, autenticação. O filtro de hosts (`AllowedHosts`) do framework roda antes de tudo.
-- Os nomes exatos da API de proxies confiáveis no .NET 10 (`KnownIPNetworks` ou `KnownNetworks`) são conferidos na documentação ao implementar; as chaves de configuração do projeto (`Proxy:KnownNetworks`, `Proxy:Direct`) não dependem disso.
+- No .NET 10 a propriedade é `ForwardedHeadersOptions.KnownIPNetworks` (com `System.Net.IPNetwork`), conferida na documentação e na compilação; as chaves de configuração do projeto (`Proxy:KnownNetworks`, `Proxy:Direct`) não dependem disso. A lista `KnownProxies` padrão (loopback) é descartada para que só valha o que foi declarado.
+- **Achado da implementação (dentro do invariante 4):** o framework trata uma conexão **sem endereço remoto** (socket Unix, servidor de teste) como confiável e honra `X-Forwarded-*`. Um middleware (`UseTrustedForwardedHeaders`) descarta esses cabeçalhos nesse caso, para a garantia valer qualquer que seja o transporte. Uma rede `/0` em `Proxy:KnownNetworks` é recusada por confiar na internet inteira.
+- A validação de `Recovery:PrivateKeyPem` lê o PEM por conta própria (em vez de ler o `IRecoveryKeyProvider`) para nomear a chave sem repetir a mensagem da exceção; `RecoveryKeyProvider` e a criptografia não mudam.
+- `Hsts:MaxAgeDays` (padrão 30, de 1 a 730 em `Production`) é a única chave nova além de `Proxy:*`; HSTS sem `includeSubDomains` nem `preload`.
+- Os testes observam o endereço e o esquema depois do proxy por um evento do `JwtBearer` (a autenticação roda em toda requisição) e informam o endereço remoto por um `IStartupFilter` de teste.
 - A validação de `Production` roda no início de `Program.cs`, depois de `Build()` (com a configuração de teste já mesclada), pelo mesmo caminho do `fail-fast` atual de `Jwt:Key`.
 - Os testes de `Production` usam `WebApplicationFactory` com o ambiente `Production` e configuração válida mínima; o caso do `500` injeta uma rota que lança exceção só no teste.
 - `LoggingEmailSender` continua gravando o token no log em `Information`: a recusa disso em `Production` é do `024`, e por isso o `026` passa a depender do `024`.
@@ -124,14 +128,15 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 
 | Invariante ou critério | Teste ou verificação | Prova de que falha sem o comportamento |
 | --- | --- | --- |
-| 1 e 2: configuração insegura recusada, sem valor na mensagem | teste de inicialização em `Production`, um caso por chave, incluindo chave de recuperação só pública, RSA curta e conexão relativa (e a mensagem não contém o valor) | remover cada regra, uma por vez: o caso correspondente passa a subir e falha |
-| 3: cookie `Secure` | teste de login em `Production` por `http` simples | remover a regra: cookie sem `Secure`, falha |
-| 4: proxy declarado | teste com cliente fora e dentro da rede declarada | confiar em qualquer origem: o caso "fora da rede" falha |
-| 5: `no-store` | teste nas três famílias de rota | remover o cabeçalho de uma família: falha |
-| 6: erro genérico | teste com rota que lança exceção em `Production` (o tratador explícito responde `500`) | devolver a mensagem, ou tirar o tratador: falha |
-| Cabeçalhos de segurança e HSTS | teste por resposta HTTPS (host que não seja `localhost`) e HTTP | remover cada cabeçalho: falha |
-| 7 e testes atuais | os 194 testes existentes | qualquer regressão em `Development` falha |
-| Verificação manual | roteiro no `Outcome` | não se aplica |
+| 1 e 2: configuração insegura recusada, sem valor na mensagem | `ProductionHardeningTests`: 21 casos de inicialização em `Production` (chave ausente, curta, só pública, RSA curta, conexão relativa, CORS ausente, `http`, curinga, caminho, item vazio, `AllowedHosts`, proxy não declarado, os dois, `/0`, CIDR inválido, HSTS fora do intervalo), todos conferindo que a mensagem nomeia a chave e não contém o valor | removidas, uma por vez, as regras de `Jwt:Key`, chave de recuperação (regra inteira, parte privada, tamanho), conexão (regra, caminho absoluto), CORS (regra, `https`, sem caminho), `AllowedHosts`, proxy (regra, não declarado, os dois, `/0`) e HSTS: cada remoção derrubou o caso correspondente. A checagem explícita de `*` em CORS sobreviveu por ser redundante (`Uri.TryCreate` já a recusa) e foi removida |
+| 3: cookie `Secure` | login em `Production` por `http` simples com `ForceSecureCookie=false`, e o cookie que apaga a sessão no logout; em `Development` o cookie segue sem `Secure` | trocar a regra de `Production` por "não faz nada": falha |
+| 4: proxy declarado | cliente dentro da rede (endereço e esquema mudam), fora dela, loopback não declarado, sem endereço remoto, `Proxy:Direct` e cadeia malformada | não adicionar as redes declaradas, não descartar o loopback padrão e tirar o descarte para conexão sem endereço: cada um falha |
+| 5: `no-store` | `/auth/me`, `/auth/login`, `/vault/entries`, `/vault/password-evaluation/recalculate` e `/passwords/generate`; `/health` não recebe | trocar o prefixo de cada família, e remover o cabeçalho: falha |
+| 6: erro genérico | rota que lança exceção em `Production` (registro com envio de e-mail que lança): `500`, corpo sem mensagem, pilha nem `Data Source`, exceção registrada no log | devolver a exceção no corpo, ou tirar o tratador: falha |
+| Cabeçalhos de segurança | `/health`, `/auth/me` e uma rota inexistente, em `Development` e `Production` | remover cada um dos três cabeçalhos: falha |
+| HSTS | `https` num host que não seja `localhost` em `Production` (com `max-age` padrão e configurado, sem `includeSubDomains` nem `preload`); ausente em `http` e em `Development` | remover o middleware, ligar `includeSubDomains` ou `preload`, ignorar `Hsts:MaxAgeDays`: falha |
+| 7 e testes atuais | os 194 testes existentes, mais 47 novos: 241 aprovados, 0 falhas | qualquer regressão em `Development` falha |
+| Verificação manual | roteiro e resultado no `Outcome` (a API em `Production` com banco descartável: 10 configurações inseguras recusadas e a válida respondendo com cabeçalhos, HSTS e cookie `Secure`) | não se aplica |
 
 ## Documentation Updates
 
@@ -139,6 +144,6 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 - `docs/decisions/` e `docs/decisions/README.md`: `ADR-0009` (topologia e configuração de produção) e entrada no índice.
 - `README.md` (raiz): seção de configuração para produção; Quick Start e Stack: constatação deliberada de que não mudam em desenvolvimento.
 - `docs/guides/running-locally.md`: como rodar a API em `Production` localmente para conferir a validação.
-- `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
+- `docs/ROADMAP.md`: link do plano na pasta `review/`. `docs/STATUS.md`: constatação deliberada de que não muda nesta entrega (o marco entra no fechamento do plano).
 
 ## Outcome

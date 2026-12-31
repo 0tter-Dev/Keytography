@@ -12,3 +12,4 @@ ADRs preservam decisões duráveis que afetam mais de uma capability. Não são 
 - [ADR-0006: Sessões gerenciadas pelo backend, com refresh em cookie `HttpOnly` e DEK atrelada à sessão](./ADR-0006-backend-managed-sessions.md)
 - [ADR-0007: Tratamento de segredos no cliente web](./ADR-0007-web-client-secret-handling.md)
 - [ADR-0008: Troca de senha autenticada — DEK obtida pela senha atual e efeito sobre sessões](./ADR-0008-authenticated-password-change.md)
+- [ADR-0009: Topologia e configuração de produção](./ADR-0009-production-topology-and-configuration.md)
