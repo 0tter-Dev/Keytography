@@ -1,10 +1,10 @@
 ---
 id: keytography-022
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: high
 sequence: 23
 depends_on: []
@@ -147,3 +147,25 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 - `docs/ROADMAP.md`: link do plano na pasta `review/`. `docs/STATUS.md`: constatação deliberada de que não muda nesta entrega (o marco entra no fechamento do plano).
 
 ## Outcome
+
+Entregue em 2026-12-31 pelo [PR #66](https://github.com/0tter-Dev/Keytography/pull/66), aprovado e mergeado pelo usuário na `main` com squash (`544d9fe`). Commit da branch: `6cd012f`. O plano foi criado no [PR #64](https://github.com/0tter-Dev/Keytography/pull/64), revisado e ativado no [PR #65](https://github.com/0tter-Dev/Keytography/pull/65) e implementado no PR #66.
+
+**Impacto de versão:** `minor`, como previsto (configuração obrigatória nova em `Production`, cabeçalhos novos e `Hsts:MaxAgeDays`; nenhum endpoint, contrato, dependência ou migração alterado).
+
+**Entregue:**
+
+- Validação de configuração em `Production` (`ProductionConfigurationValidator`): `Jwt:Key` com pelo menos 32 bytes, chave de recuperação com parte privada e RSA de pelo menos 2048 bits, conexão com caminho absoluto, `Cors:AllowedOrigins` explícita com origens `https`, `AllowedHosts` diferente de `*` e topologia do proxy declarada; a API não sobe e a mensagem nomeia a chave sem o valor.
+- Proxy confiável (`ProxySettings`, `UseTrustedForwardedHeaders`): `X-Forwarded-For`/`-Proto` só de `Proxy:KnownNetworks`, com `Proxy:Direct=true` como alternativa; rede `/0` recusada; loopback padrão descartado; conexão sem endereço remoto não é confiável.
+- Cookie de refresh sempre `Secure` em `Production` (inclusive o que apaga a sessão), HSTS só em HTTPS de `Production` sem `includeSubDomains` nem `preload`, e `500` genérico por tratador explícito.
+- Cabeçalhos de segurança em todas as respostas e `Cache-Control: no-store` em `/auth/*`, `/vault/*` e `/passwords/*`, em todos os ambientes (`ResponseHardening`).
+- Documentação: [ADR-0009](../../decisions/ADR-0009-production-topology-and-configuration.md), capability `authentication-and-users`, seção "Rodando a API em Production" em `running-locally.md`, `README.md` da raiz (Current Scope; Quick Start e Stack sem mudança) e `ROADMAP.md`.
+
+**Validação:** `dotnet test` em Debug e em Release: 241 aprovados, 0 falhas (194 existentes e 47 novos, em `ProductionHardeningTests`); build Release sem avisos; `npm test`, `lint`, `format:check` e `build` de `web/` sem arquivo alterado; `openapi.json` e `schema.d.ts` sem alteração; CI verde no PR e na `main` depois do merge. Prova por mutação: 33 mutações, 32 derrubaram um teste; a que sobreviveu (checagem explícita de `*` em CORS, redundante com `Uri.TryCreate`) foi removida; a tabela está na `Verification Matrix`.
+
+**Verificação manual** (API em `Production`, banco descartável apagado ao final): 10 configurações inseguras recusadas, uma por vez, sem o valor na mensagem; com a configuração válida, `GET /health` `200` com os três cabeçalhos de segurança, `GET /auth/me` `401` com `no-store`, `Host` não permitido `400`, HSTS só quando `X-Forwarded-Proto` vem de rede declarada (e ausente sem o cabeçalho), e `Set-Cookie` do login por `http` simples com `secure; samesite=strict; httponly; path=/auth`; nenhum segredo no log. O roteiro mostrou que o `curl` a `localhost` chega como `::1`, então a rede declarada precisa incluir `::1/128` além de `127.0.0.0/8` para o teste local.
+
+**Achados da implementação:** o framework confia em `X-Forwarded-*` de uma conexão sem endereço remoto (descartado por middleware, registrado no ADR-0009); o `Data Source` do `appsettings.json` é relativo, então "explícita" virou "caminho absoluto"; a chave de recuperação só com a parte pública importava sem erro, e agora é recusada ao subir.
+
+**Auditoria:** não há registro de rodada de `project-audit` sobre o PR #66; o usuário aprovou o PR depois de revisá-lo.
+
+**Limitações:** as três de `Known Limitations` seguem em aberto — sem rotação de `Jwt:Key` nem da chave de recuperação, validação só de formato e presença, e a confiança na declaração de `Proxy:KnownNetworks`. O log de `Production` ainda grava os tokens de verificação e de redefinição (`LoggingEmailSender`, tratado no `024`), e por isso a API ainda não deve ser exposta à internet antes dos planos `023`, `024`, `026` e `027`.
