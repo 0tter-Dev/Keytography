@@ -22,7 +22,7 @@ A recuperação de senha (`POST /auth/reset-password`) continua como no ADR-0001
 
 - A chave privada de recuperação, o segredo de maior valor do sistema, não entra em um fluxo que não precisa dela.
 - A troca funciona mesmo depois de um reinício do servidor (cache de DEK vazio). Ela **não** repõe a DEK da sessão no cache: continua não existindo "desbloqueio" sem novo login (ADR-0006, item 6).
-- Quem sabe a senha atual consegue a troca; a verificação da senha passa a ser um ponto onde ela pode ser adivinhada por quem tenha um access token válido, sem limite de tentativas.
+- Quem sabe a senha atual consegue a troca; a verificação da senha passa a ser um ponto onde ela pode ser adivinhada por quem tenha um access token válido, sem limite de tentativas. **Atualização (2027-01-01, `keytography-023`):** a troca de senha passou a ter limite de tentativas por usuário (`429` antes de a senha atual ser verificada), como descreve a [capability de autenticação](../capabilities/authentication-and-users/README.md).
 - O cookie de refresh da sessão atual não é rotacionado pela troca: um cookie dessa sessão que já tenha sido roubado continua valendo até a detecção de reuso, o logout ou a expiração.
 
 ## Alternatives Considered
