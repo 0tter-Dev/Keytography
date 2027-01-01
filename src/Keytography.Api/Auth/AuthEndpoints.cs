@@ -12,15 +12,16 @@ namespace Keytography.Api.Auth;
 
 public static class AuthEndpoints
 {
-    private const int EmailVerificationTokenLifetimeHours = 24;
-    private const int PasswordResetTokenLifetimeHours = 1;
-
     public static void MapAuthEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/auth");
 
         group.MapPost("/register", RegisterAsync).Produces<RegisterResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
             .LimitAttempts<RegisterRequest>(RateLimitPolicies.Register);
+        group.MapPost("/resend-verification", ResendVerificationAsync).Produces<MessageResponse>()
+            .LimitAttempts<ResendVerificationRequest>(
+                RateLimitPolicies.ResendVerification, RateLimitPolicies.ResendVerificationIdentifier, request => request.Email);
         group.MapPost("/verify-email", VerifyEmailAsync).Produces<MessageResponse>()
             .LimitAttempts<VerifyEmailRequest>(RateLimitPolicies.VerifyEmail);
         group.MapPost("/login", LoginAsync).Produces<LoginResponse>()
@@ -41,7 +42,7 @@ public static class AuthEndpoints
     private static async Task<IResult> RegisterAsync(
         RegisterRequest request,
         KeytographyDbContext db,
-        IEmailSender emailSender,
+        EmailTokenIssuer emailTokens,
         IRecoveryKeyProvider recoveryKeyProvider,
         CancellationToken cancellationToken)
     {
@@ -49,12 +50,15 @@ public static class AuthEndpoints
         var email = request.Email?.Trim().ToLowerInvariant() ?? string.Empty;
         var password = request.Password ?? string.Empty;
 
-        if (login.Length == 0 || email.Length == 0 || !email.Contains('@'))
+        // Endereco estrito (keytography-024): um unico endereco simples. Um valor hostil (quebra de linha, espaco, lista,
+        // milhares de caracteres) nunca chega ao banco nem a um cabecalho de e-mail.
+        var emailValid = EmailAddressValidator.IsValid(email);
+        if (login.Length == 0 || !emailValid)
         {
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["login"] = login.Length == 0 ? ["Login é obrigatório."] : [],
-                ["email"] = email.Length == 0 || !email.Contains('@') ? ["E-mail inválido."] : []
+                ["email"] = !emailValid ? ["E-mail inválido."] : []
             });
         }
 
@@ -86,7 +90,7 @@ public static class AuthEndpoints
 
         db.Users.Add(user);
 
-        var verificationToken = CreateToken(user.Id, UserTokenPurpose.EmailVerification, EmailVerificationTokenLifetimeHours);
+        var verificationToken = emailTokens.CreateToken(user.Id, UserTokenPurpose.EmailVerification);
         db.UserTokens.Add(verificationToken);
 
         // Geracao da DEK e das duas copias cifradas conforme ADR-0001. Feito aqui porque
@@ -105,11 +109,8 @@ public static class AuthEndpoints
 
         await db.SaveChangesAsync(cancellationToken);
 
-        await emailSender.SendAsync(
-            user.Email,
-            "Confirme seu e-mail - Keytography",
-            $"Use o token a seguir para confirmar seu e-mail: {verificationToken.Token}",
-            cancellationToken);
+        // O envio e em segundo plano: falha ou lentidao do provedor nao muda a resposta nem desfaz o cadastro.
+        emailTokens.Enqueue(user.Email, verificationToken);
 
         return Results.Created(
             $"/auth/users/{user.Id}",
@@ -297,27 +298,41 @@ public static class AuthEndpoints
     private static async Task<IResult> ForgotPasswordAsync(
         ForgotPasswordRequest request,
         KeytographyDbContext db,
-        IEmailSender emailSender,
+        EmailTokenIssuer emailTokens,
         CancellationToken cancellationToken)
     {
         var email = request.Email?.Trim().ToLowerInvariant() ?? string.Empty;
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
         if (user is not null)
         {
-            var resetToken = CreateToken(user.Id, UserTokenPurpose.PasswordReset, PasswordResetTokenLifetimeHours);
-            db.UserTokens.Add(resetToken);
-            await db.SaveChangesAsync(cancellationToken);
-
-            await emailSender.SendAsync(
-                user.Email,
-                "Redefinição de senha - Keytography",
-                $"Use o token a seguir para redefinir sua senha: {resetToken.Token}",
-                cancellationToken);
+            // Acima do teto por hora nada e emitido nem enviado, e a resposta e a mesma (keytography-024).
+            await emailTokens.IssueAsync(user, UserTokenPurpose.PasswordReset, invalidatePrevious: false, cancellationToken);
         }
 
         // Resposta identica exista ou nao o e-mail, para nao revelar quais e-mails estao cadastrados.
         return Results.Ok(new MessageResponse("Se o e-mail existir, um token de redefinição foi enviado."));
+    }
+
+    /// <summary>
+    /// Reenvia o e-mail de verificacao (keytography-024). Para conta existente e ainda nao verificada emite um token novo
+    /// e invalida os anteriores; para qualquer outro caso nao faz nada. A resposta e a mesma em todos os casos.
+    /// </summary>
+    private static async Task<IResult> ResendVerificationAsync(
+        ResendVerificationRequest request,
+        KeytographyDbContext db,
+        EmailTokenIssuer emailTokens,
+        CancellationToken cancellationToken)
+    {
+        var email = request.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+
+        if (user is { EmailVerified: false })
+        {
+            await emailTokens.IssueAsync(user, UserTokenPurpose.EmailVerification, invalidatePrevious: true, cancellationToken);
+        }
+
+        return Results.Ok(new MessageResponse("Se houver uma conta aguardando confirmação, enviamos um novo e-mail."));
     }
 
     private static async Task<IResult> ResetPasswordAsync(
@@ -513,16 +528,5 @@ public static class AuthEndpoints
         return user is null
             ? Results.NotFound()
             : Results.Ok(new MeResponse(user.Id, user.Login, user.Email, user.Role.ToString()));
-    }
-
-    private static UserToken CreateToken(Guid userId, UserTokenPurpose purpose, int lifetimeHours)
-    {
-        return new UserToken
-        {
-            UserId = userId,
-            Purpose = purpose,
-            Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
-            ExpiresAt = DateTimeOffset.UtcNow.AddHours(lifetimeHours)
-        };
     }
 }

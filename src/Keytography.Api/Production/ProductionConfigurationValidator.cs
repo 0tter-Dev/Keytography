@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
 
+using Keytography.Api.Email;
+
 namespace Keytography.Api.Production;
 
 /// <summary>
@@ -26,6 +28,7 @@ public static class ProductionConfigurationValidator
         Check(errors, "AllowedHosts", () => ValidateAllowedHosts(configuration, errors));
         Check(errors, "Proxy", () => ValidateProxy(configuration, errors));
         Check(errors, "Hsts:MaxAgeDays", () => ValidateHsts(configuration, errors));
+        Check(errors, "Email", () => EmailConfigurationValidator.Validate(configuration, production: true, errors));
 
         return errors;
     }

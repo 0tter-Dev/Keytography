@@ -24,11 +24,20 @@ public class ProductionHardeningTests
     private const string Secret = "SEGREDO-NAO-PODE-APARECER";
 
     /// <summary>Configuracao valida de Production por cima da base do <see cref="ApiFactory"/> (chaves, banco absoluto).</summary>
-    private static Dictionary<string, string?> ValidConfiguration() => new()
+    internal static Dictionary<string, string?> ValidConfiguration() => new()
     {
         ["Cors:AllowedOrigins:0"] = AppOrigin,
         ["AllowedHosts"] = $"localhost;{ApiHost}",
-        ["Proxy:KnownNetworks:0"] = "10.0.0.0/8"
+        ["Proxy:KnownNetworks:0"] = "10.0.0.0/8",
+        // E-mail real (keytography-024): o ApiFactory troca o remetente por um falso, mas a configuracao precisa ser valida.
+        ["Email:Provider"] = "Smtp",
+        ["Email:Smtp:Host"] = "smtp.example.test",
+        ["Email:Smtp:Port"] = "587",
+        ["Email:Smtp:Security"] = "StartTls",
+        ["Email:Smtp:Username"] = "smtp-user-de-teste",
+        ["Email:Smtp:Password"] = "smtp-senha-de-teste-0123",
+        ["Email:From:Address"] = "no-reply@example.test",
+        ["Email:From:Name"] = "Keytography"
     };
 
     private static ApiFactory ProductionFactory(
@@ -94,7 +103,24 @@ public class ProductionHardeningTests
             { "proxy-internet-inteira", "Proxy:KnownNetworks", c => c["Proxy:KnownNetworks:0"] = "0.0.0.0/0" },
             { "proxy-cidr-invalido", "Proxy:KnownNetworks", c => c["Proxy:KnownNetworks:0"] = Secret },
             { "proxy-item-vazio", "Proxy:KnownNetworks", c => c["Proxy:KnownNetworks:1"] = "" },
-            { "hsts-fora-do-intervalo", "Hsts:MaxAgeDays", c => c["Hsts:MaxAgeDays"] = "0" }
+            { "hsts-fora-do-intervalo", "Hsts:MaxAgeDays", c => c["Hsts:MaxAgeDays"] = "0" },
+            { "email-provedor-ausente", "Email:Provider", c => c.Remove("Email:Provider") },
+            { "email-provedor-log", "Email:Provider", c => c["Email:Provider"] = "Log" },
+            { "email-provedor-desconhecido", "Email:Provider", c => c["Email:Provider"] = "Sendmail" },
+            { "email-host-ausente", "Email:Smtp:Host", c => c.Remove("Email:Smtp:Host") },
+            { "email-porta-zero", "Email:Smtp:Port", c => c["Email:Smtp:Port"] = "0" },
+            { "email-porta-invalida", "Email:Smtp:Port", c => c["Email:Smtp:Port"] = Secret },
+            { "email-seguranca-none", "Email:Smtp:Security", c => c["Email:Smtp:Security"] = "None" },
+            { "email-seguranca-auto", "Email:Smtp:Security", c => c["Email:Smtp:Security"] = "Auto" },
+            { "email-seguranca-oportunista", "Email:Smtp:Security", c => c["Email:Smtp:Security"] = "StartTlsWhenAvailable" },
+            { "email-seguranca-minuscula", "Email:Smtp:Security", c => c["Email:Smtp:Security"] = "starttls" },
+            { "email-usuario-ausente", "Email:Smtp:Username", c => c.Remove("Email:Smtp:Username") },
+            { "email-senha-ausente", "Email:Smtp:Password", c => c.Remove("Email:Smtp:Password") },
+            { "email-remetente-ausente", "Email:From:Address", c => c.Remove("Email:From:Address") },
+            { "email-remetente-invalido", "Email:From:Address", c => c["Email:From:Address"] = Secret },
+            { "email-remetente-crlf", "Email:From:Address", c => c["Email:From:Address"] = $"a@example.test\r\nBcc: {Secret}@example.test" },
+            { "email-nome-com-controle", "Email:From:Name", c => c["Email:From:Name"] = $"{Secret}\nBcc: x@example.test" },
+            { "email-nome-longo", "Email:From:Name", c => c["Email:From:Name"] = new string('n', 101) }
         };
     }
 
@@ -439,12 +465,6 @@ public class ProductionHardeningTests
 
     // --- Invariante 6: erro inesperado nao vaza ----------------------------------------------------------------------
 
-    private sealed class ThrowingEmailSender : IEmailSender
-    {
-        public Task SendAsync(string toEmail, string subject, string body, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException($"{Secret} em Data Source=/segredo/keytography.db");
-    }
-
     private sealed class CapturingLoggerProvider : ILoggerProvider
     {
         public ConcurrentBag<(LogLevel Level, Exception? Exception)> Entries { get; } = [];
@@ -472,8 +492,9 @@ public class ProductionHardeningTests
         var logs = new CapturingLoggerProvider();
         using var factory = ProductionFactory(configureServices: services =>
         {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(new ThrowingEmailSender());
+            // A caixa de saida real nunca lanca (keytography-024); esta forca o erro inesperado no cadastro.
+            services.RemoveAll<IEmailOutbox>();
+            services.AddSingleton<IEmailOutbox>(new ThrowingEmailOutbox($"{Secret} em Data Source=/segredo/keytography.db"));
             services.AddSingleton<ILoggerProvider>(logs);
         });
         using var client = factory.CreateClient();

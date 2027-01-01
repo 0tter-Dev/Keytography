@@ -26,6 +26,7 @@ public static class AuthTestHelper
         return (registered!.Id, loggedIn!.Token);
     }
 
+    /// <summary>O token (32 bytes em hexadecimal) que o e-mail traz em uma linha propria.</summary>
     public static string ExtractToken(string emailBody) =>
-        emailBody[(emailBody.LastIndexOf(": ", StringComparison.Ordinal) + 2)..];
+        System.Text.RegularExpressions.Regex.Match(emailBody, "[0-9A-F]{64}").Value;
 }

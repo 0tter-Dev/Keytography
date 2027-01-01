@@ -38,6 +38,10 @@ public class KeytographyDbContext : DbContext
         modelBuilder.Entity<UserToken>(entity =>
         {
             entity.HasIndex(t => t.Token).IsUnique();
+            // Contagem do teto de e-mails por hora (keytography-024): por conta, finalidade e data de emissao.
+            entity.HasIndex(t => new { t.UserId, t.Purpose, t.CreatedAt });
+            // Ticks UTC (inteiro), como nas sessoes: o SQLite nao compara DateTimeOffset no banco.
+            entity.Property(t => t.CreatedAt).HasConversion(UtcTicks);
             entity.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(t => t.UserId)
