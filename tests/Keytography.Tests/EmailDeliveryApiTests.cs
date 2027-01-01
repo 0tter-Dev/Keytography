@@ -525,6 +525,7 @@ public class EmailDeliveryApiTests
         Assert.DoesNotContain("ana@example.com", all);
         Assert.DoesNotContain("smtp-senha-de-teste-0123", all);
         Assert.DoesNotContain(Secret, all);
-        Assert.DoesNotContain("Use o token", all);
+        Assert.DoesNotContain("Para confirmar seu e-mail", all);
+        Assert.DoesNotContain("Para redefinir sua senha", all);
     }
 }

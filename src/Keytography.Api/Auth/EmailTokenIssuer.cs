@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Keytography.Api.Web;
 using Keytography.Domain;
 using Keytography.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -22,12 +23,14 @@ public sealed class EmailTokenIssuer
     private readonly KeytographyDbContext _db;
     private readonly IEmailOutbox _outbox;
     private readonly TimeProvider _time;
+    private readonly IConfiguration _configuration;
 
-    public EmailTokenIssuer(KeytographyDbContext db, IEmailOutbox outbox, TimeProvider time)
+    public EmailTokenIssuer(KeytographyDbContext db, IEmailOutbox outbox, TimeProvider time, IConfiguration configuration)
     {
         _db = db;
         _outbox = outbox;
         _time = time;
+        _configuration = configuration;
     }
 
     public static int LifetimeHours(UserTokenPurpose purpose) =>
@@ -49,7 +52,8 @@ public sealed class EmailTokenIssuer
 
     /// <summary>Enfileira o e-mail do token. Nunca espera nem lanca: a resposta nao depende da entrega.</summary>
     public void Enqueue(string toEmail, UserToken token) =>
-        _outbox.Enqueue(AuthEmailTemplates.Create(toEmail, token.Purpose, token.Token, LifetimeHours(token.Purpose)));
+        _outbox.Enqueue(AuthEmailTemplates.Create(
+            toEmail, token.Purpose, token.Token, LifetimeHours(token.Purpose), WebBaseUrl.Resolve(_configuration)));
 
     /// <summary>
     /// Emite um token novo e enfileira o e-mail, a menos que a conta ja tenha <see cref="CeilingPerHour"/> tokens da

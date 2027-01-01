@@ -37,7 +37,9 @@ public class ProductionHardeningTests
         ["Email:Smtp:Username"] = "smtp-user-de-teste",
         ["Email:Smtp:Password"] = "smtp-senha-de-teste-0123",
         ["Email:From:Address"] = "no-reply@example.test",
-        ["Email:From:Name"] = "Keytography"
+        ["Email:From:Name"] = "Keytography",
+        // Origem da interface usada nos links dos e-mails (keytography-025): igual a um item de Cors:AllowedOrigins.
+        ["Web:BaseUrl"] = AppOrigin
     };
 
     private static ApiFactory ProductionFactory(
@@ -120,7 +122,15 @@ public class ProductionHardeningTests
             { "email-remetente-invalido", "Email:From:Address", c => c["Email:From:Address"] = Secret },
             { "email-remetente-crlf", "Email:From:Address", c => c["Email:From:Address"] = $"a@example.test\r\nBcc: {Secret}@example.test" },
             { "email-nome-com-controle", "Email:From:Name", c => c["Email:From:Name"] = $"{Secret}\nBcc: x@example.test" },
-            { "email-nome-longo", "Email:From:Name", c => c["Email:From:Name"] = new string('n', 101) }
+            { "email-nome-longo", "Email:From:Name", c => c["Email:From:Name"] = new string('n', 101) },
+            { "web-ausente", "Web:BaseUrl", c => c.Remove("Web:BaseUrl") },
+            { "web-http", "Web:BaseUrl", c => c["Web:BaseUrl"] = "http://app.example.test" },
+            { "web-fora-do-cors", "Web:BaseUrl", c => c["Web:BaseUrl"] = "https://outro.example.test" },
+            { "web-caminho", "Web:BaseUrl", c => c["Web:BaseUrl"] = $"{AppOrigin}/{Secret}" },
+            { "web-consulta", "Web:BaseUrl", c => c["Web:BaseUrl"] = $"{AppOrigin}?{Secret}" },
+            { "web-fragmento", "Web:BaseUrl", c => c["Web:BaseUrl"] = $"{AppOrigin}#{Secret}" },
+            { "web-usuario", "Web:BaseUrl", c => c["Web:BaseUrl"] = $"https://{Secret}@app.example.test" },
+            { "web-relativo", "Web:BaseUrl", c => c["Web:BaseUrl"] = Secret }
         };
     }
 
@@ -148,6 +158,15 @@ public class ProductionHardeningTests
         var response = await client.GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Production_accepts_a_web_base_url_that_differs_from_the_cors_item_only_by_case_and_trailing_slash()
+    {
+        using var factory = ProductionFactory(c => c["Web:BaseUrl"] = "HTTPS://App.Example.test/");
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
     }
 
     [Fact]

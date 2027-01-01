@@ -7,6 +7,7 @@ using Keytography.Api.PasswordEvaluation;
 using Keytography.Api.PasswordGeneration;
 using Keytography.Api.Production;
 using Keytography.Api.RateLimiting;
+using Keytography.Api.Web;
 using Keytography.Api.Vault;
 using Keytography.Domain;
 using Keytography.Domain.PasswordEvaluation;
@@ -177,6 +178,7 @@ if (app.Environment.IsProduction())
 if (!app.Environment.IsProduction())
 {
     EmailConfigurationValidator.ThrowIfInvalid(app.Configuration, production: false);
+    WebBaseUrl.ThrowIfInvalid(app.Configuration, production: false);
 }
 
 var proxySettings = ProxySettings.Read(app.Configuration);

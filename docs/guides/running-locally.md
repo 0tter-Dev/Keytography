@@ -77,7 +77,7 @@ ConnectionStrings__Keytography="Data Source=keytography-manual.db" \
 B=http://localhost:5247; J=/tmp/kt-jar.txt; H='content-type: application/json'
 code() { curl -s -o /dev/null -w "%{http_code}\n" "$@"; }
 
-# 2. Cadastro + verificação (em desenvolvimento o e-mail vai só para o log da API; o token está numa linha própria, depois de "Use o token a seguir para confirmar seu e-mail")
+# 2. Cadastro + verificação (em desenvolvimento o e-mail vai só para o log da API; o token está no link, depois de "#token=", e de novo numa linha própria)
 curl -s -X POST $B/auth/register -H "$H" -d '{"login":"manual","email":"manual@example.test","password":"Senha-Manual-1"}'
 curl -s -X POST $B/auth/verify-email -H "$H" -d '{"token":"<TOKEN DO LOG>"}'
 
@@ -140,6 +140,7 @@ Em `ASPNETCORE_ENVIRONMENT=Production` ([ADR-0009](../decisions/ADR-0009-product
 | `Proxy:KnownNetworks` **ou** `Proxy:Direct` | as redes CIDR do proxy (`Proxy__KnownNetworks__0=172.16.0.0/12`; `/0` é recusado) **ou** `Proxy__Direct=true` (API exposta sem proxy, `X-Forwarded-*` ignorados); só um dos dois |
 | `Hsts:MaxAgeDays` | opcional, de 1 a 730 (padrão 30); HSTS só em respostas HTTPS, sem `includeSubDomains` nem `preload` |
 | `Email:*` | `Provider=Smtp`, com host, porta, `Security` em `StartTls` ou `SslOnConnect`, usuário, senha e remetente (tabela em [Envio de e-mail](#envio-de-e-mail-email)); o `Log` grava o token e não é aceito |
+| `Web:BaseUrl` | origem `https` da interface (`Web__BaseUrl=https://app.exemplo.com`), **igual** a um item de `Cors:AllowedOrigins`; é o domínio dos links dos e-mails (ver [Envio de e-mail](#envio-de-e-mail-email)) |
 
 Em `Production` o cookie de refresh é sempre `Secure`, o erro inesperado responde `500` genérico (a exceção vai para o log) e `X-Forwarded-For`/`-Proto` só são honrados de `Proxy:KnownNetworks`.
 
@@ -170,6 +171,8 @@ Desde o `keytography-024` ([ADR-0010](../decisions/ADR-0010-background-email-del
 | `Email:From:Name` | opcional, até 100 caracteres, sem caractere de controle |
 
 As mensagens de erro de configuração nomeiam a chave e o motivo, nunca o valor. Em variável de ambiente: `Email__Provider=Smtp`, `Email__Smtp__Host=...` (`__` no lugar de `:`).
+
+**Links nos e-mails (`Web:BaseUrl`, `keytography-025`, [ADR-0011](../decisions/ADR-0011-email-links-token-in-fragment.md)):** o e-mail traz um link `{Web:BaseUrl}/verify-email#token=…` (ou `/reset-password#token=…`), com o token no **fragmento**, e o token de novo em texto logo abaixo. `Web:BaseUrl` é a origem da interface (`Web__BaseUrl=https://app.exemplo.com` em variável de ambiente): fora de `Production`, ausente vale `http://localhost:5173` e `http` só é aceito em loopback; em `Production` é obrigatória, em `https` e igual a um item de `Cors:AllowedOrigins`. Presente e inválida faz a API falhar ao subir em qualquer ambiente (a mensagem nomeia a chave, nunca o valor). O domínio do link vem só dela, nunca do cabeçalho da requisição. **Desative o rastreamento de cliques do provedor de e-mail:** um provedor que reescreve os links passa o endereço de destino, com o token no fragmento, pelo servidor dele.
 
 **Capturar os e-mails localmente** (banco descartável, nenhum e-mail sai da sua máquina). Com um SMTP de captura em loopback, por exemplo o [Mailpit](https://mailpit.axllent.org/) (`mailpit`, SMTP na porta 1025 e interface em `http://localhost:8025`), em um terminal POSIX, na raiz do repositório:
 
@@ -250,9 +253,9 @@ A interface web (`keytography-007` em diante) é um projeto separado em `web/` (
 ### Primeiro acesso na interface web
 
 1. Abra `http://localhost:5173`: sem sessão, a interface leva ao login. Clique em **Criar conta** e preencha o formulário (o primeiro usuário cadastrado vira `Admin`).
-2. Em desenvolvimento a API não envia e-mail de verdade (`Email:Provider=Log`, o padrão): o token de verificação aparece no **log do `dotnet run`**, numa entrada `E-mail (dev, nao enviado de verdade) para ... | Corpo: Use o token a seguir para confirmar seu e-mail (vale por 24 horas): <TOKEN>`, com o token (64 caracteres hexadecimais) em uma linha própria. Para receber o e-mail de verdade num SMTP local de captura, veja [Envio de e-mail](#envio-de-e-mail-email). Se o e-mail não chegar, use **Reenviar** (`POST /auth/resend-verification`, ver a capability de autenticação).
-3. Cole o token na tela **Verificar e-mail** (aberta após o cadastro) e, em seguida, entre com o login e a senha.
-4. Para redefinir a senha, use **Esqueci minha senha**; o token de redefinição também aparece no log da API (vale 1 hora) e vai na tela **Redefinir senha**.
+2. Em desenvolvimento a API não envia e-mail de verdade (`Email:Provider=Log`, o padrão): o token de verificação aparece no **log do `dotnet run`**, numa entrada `E-mail (dev, nao enviado de verdade) para ... | Corpo: Para confirmar seu e-mail, abra o link a seguir (vale por 24 horas): http://localhost:5173/verify-email#token=<TOKEN> ...`, com o link e, de novo, o token (64 caracteres hexadecimais) em uma linha própria. Para receber o e-mail de verdade num SMTP local de captura, veja [Envio de e-mail](#envio-de-e-mail-email). Se o e-mail não chegar, use **Reenviar** (`POST /auth/resend-verification`, ver a capability de autenticação).
+3. **Copie o link do log para a barra de endereço** (abre **Verificar e-mail** com o token já preenchido e o fragmento some do endereço) e clique em **Verificar**; ou, na tela **Verificar e-mail** (aberta após o cadastro), cole só o token. Nada é confirmado até o clique. Se o e-mail não chegou, use **Reenviar e-mail** na mesma tela (espera de 60 s entre pedidos). Em seguida, entre com o login e a senha.
+4. Para redefinir a senha, use **Esqueci minha senha**; o e-mail de redefinição também aparece no log da API (vale 1 hora), com um link `…/reset-password#token=…` que preenche a tela **Redefinir senha** (ou cole só o token).
 
 A interface guarda só o access token (15 minutos), **em memória**; a sessão vive na API e o refresh token em um cookie `HttpOnly`. Recarregar a página (F5) ou abrir outra aba restaura a sessão sozinho, o token é renovado em segundo plano e "Sair" encerra a sessão no servidor. Por causa do cookie, a origem da interface precisa estar em `Cors:AllowedOrigins` (padrão: `http://localhost:5173`). Para ver a renovação sem esperar, suba a API com `Sessions__AccessTokenMinutes=1` (a interface renova ~30 s antes do vencimento).
 

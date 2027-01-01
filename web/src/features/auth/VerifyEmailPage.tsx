@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -13,6 +13,8 @@ import { useSubmitFailure } from '@/lib/use-submit-failure'
 import { verifyEmail, type AuthFailureInfo } from './auth-api'
 import { verifyEmailSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
+import { ResendVerification } from './ResendVerification'
+import { useEmailTokenFragment } from './use-email-token-fragment'
 
 type VerifyEmailValues = { token: string }
 
@@ -24,8 +26,16 @@ export function VerifyEmailPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<VerifyEmailValues>({ resolver: zodResolver(schema) })
+
+  // Link do e-mail (`#token=…`): só preenche o campo e tira o fragmento do endereço; quem confirma é a pessoa.
+  const fillToken = useCallback(
+    (token: string) => setValue('token', token, { shouldValidate: true }),
+    [setValue],
+  )
+  useEmailTokenFragment(fillToken)
 
   const onSubmit = useSingleFlight(async (values: VerifyEmailValues) => {
     setFailure(null)
@@ -55,6 +65,8 @@ export function VerifyEmailPage() {
           {isSubmitting ? t('auth.verifyEmail.submitting') : t('auth.verifyEmail.submit')}
         </Button>
       </form>
+
+      <ResendVerification />
 
       <Link to="/login" className="text-sm underline underline-offset-4">
         {t('auth.backToLogin')}

@@ -52,6 +52,10 @@ export function forgotPasswordSchema(t: TFunction) {
   return z.object({ email: emailRule(t) })
 }
 
+export function resendVerificationSchema(t: TFunction) {
+  return z.object({ email: emailRule(t) })
+}
+
 export function resetPasswordSchema(t: TFunction) {
   return z
     .object({

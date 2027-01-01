@@ -14,3 +14,4 @@ ADRs preservam decisões duráveis que afetam mais de uma capability. Não são 
 - [ADR-0008: Troca de senha autenticada — DEK obtida pela senha atual e efeito sobre sessões](./ADR-0008-authenticated-password-change.md)
 - [ADR-0009: Topologia e configuração de produção](./ADR-0009-production-topology-and-configuration.md)
 - [ADR-0010: Entrega de e-mail em segundo plano e política de falha](./ADR-0010-background-email-delivery.md)
+- [ADR-0011: Links nos e-mails com o token no fragmento e confirmação só por ação da pessoa](./ADR-0011-email-links-token-in-fragment.md)

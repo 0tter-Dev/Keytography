@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Data.Sqlite;
 
 using Keytography.Api.Email;
+using Keytography.Api.Web;
 
 namespace Keytography.Api.Production;
 
@@ -29,6 +30,7 @@ public static class ProductionConfigurationValidator
         Check(errors, "Proxy", () => ValidateProxy(configuration, errors));
         Check(errors, "Hsts:MaxAgeDays", () => ValidateHsts(configuration, errors));
         Check(errors, "Email", () => EmailConfigurationValidator.Validate(configuration, production: true, errors));
+        Check(errors, "Web:BaseUrl", () => WebBaseUrl.Validate(configuration, production: true, errors));
 
         return errors;
     }

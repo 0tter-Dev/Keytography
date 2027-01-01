@@ -167,10 +167,19 @@
     },
     "verifyEmail": {
       "title": "Verificar e-mail",
-      "description": "Informe o token enviado para o seu e-mail para confirmar a conta.",
+      "description": "Abra o link do e-mail ou informe aqui o token enviado para confirmar a conta.",
       "submit": "Verificar",
       "submitting": "Verificando…",
       "success": "E-mail verificado. Agora você já pode entrar."
+    },
+    "resendVerification": {
+      "title": "Não recebeu o e-mail?",
+      "description": "Informe o e-mail da conta para receber um novo e-mail de confirmação.",
+      "submit": "Reenviar e-mail",
+      "submitting": "Enviando…",
+      "sent": "Se houver uma conta aguardando confirmação, enviamos um novo e-mail.",
+      "wait_one": "Você poderá reenviar em {{count}} segundo.",
+      "wait_other": "Você poderá reenviar em {{count}} segundos."
     },
     "forgotPassword": {
       "title": "Esqueci minha senha",
@@ -182,7 +191,7 @@
     },
     "resetPassword": {
       "title": "Redefinir senha",
-      "description": "Informe o token recebido por e-mail e escolha a nova senha.",
+      "description": "Abra o link do e-mail ou informe aqui o token recebido, e escolha a nova senha.",
       "submit": "Redefinir senha",
       "submitting": "Redefinindo…",
       "success": "Senha redefinida. Entre com a nova senha."
