@@ -1,10 +1,10 @@
 ---
 id: keytography-024
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: high
 sequence: 25
 depends_on: [keytography-023]
@@ -187,3 +187,25 @@ Aprovadas no `Approval` ao ativar o plano.
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 
 ## Outcome
+
+Entregue em 2027-01-01 pelo [PR #72](https://github.com/0tter-Dev/Keytography/pull/72), aprovado e mergeado pelo usuário na `main` com squash (`1bbdfb0`). Commit da branch: `d256930`. O plano foi revisado e ativado no [PR #71](https://github.com/0tter-Dev/Keytography/pull/71) e implementado no PR #72.
+
+**Impacto de versão:** `minor`, como previsto (endpoint `POST /auth/resend-verification`, `400` novo no `register`, configuração `Email:*` e duas políticas de limite novas, coluna `UserToken.CreatedAt` por migração e a dependência MailKit; nada removido nem renomeado no contrato).
+
+**Entregue:**
+
+- Costura `IEmailOutbox.Enqueue` (não espera e não lança) sobre `IEmailSender`, que passa a ser só o transporte. Fila em memória de 200 mensagens, um consumidor em segundo plano, 4 tentativas com esperas de 10 s, 60 s e 5 min, 30 s por tentativa, falha permanente (`5xx`, autenticação, destinatário ou configuração inválidos) sem repetir, descarte com registro quando a fila enche e esvaziamento de até 10 s ao desligar ([ADR-0010](../../decisions/ADR-0010-background-email-delivery.md)).
+- `SmtpEmailSender` com MailKit 5.2.1 atrás de `ISmtpTransport`: uma conexão por mensagem, validação de certificado sem desvio, sem `ProtocolLogger`, e o registro só com tipo da exceção, identificador interno e tentativa.
+- `EmailAddressValidator` estrito, usado no `register` (`400` no campo `email`) e de novo no remetente.
+- `EmailTokenIssuer`: emissão única de token para `register`, `forgot-password` e reenvio, com teto de 6 por hora por conta e finalidade contado no banco (`UserToken.CreatedAt` e índice `(UserId, Purpose, CreatedAt)`, migração com preenchimento das linhas antigas), lock de escrita do SQLite tomado antes da contagem e supressão silenciosa acima do teto.
+- `POST /auth/resend-verification` com resposta idêntica em todos os casos e as políticas `ResendVerification` e `ResendVerificationIdentifier` no limitador do `023`.
+- Configuração `Email:*` validada ao subir: `Provider` desconhecido falha em qualquer ambiente, `Production` exige `Smtp` com Host, Port, Security (`StartTls` ou `SslOnConnect`), credenciais, remetente e nome válidos, sem nunca imprimir valor; `Security=None` só fora de `Production`, em loopback e sem credenciais.
+- Contrato (`openapi.json`, `schema.d.ts`), README, capability de autenticação, guia local e índice de ADRs atualizados.
+
+**Validação final:** `dotnet test` com 459 testes (296 existentes + 163 novos) em Debug e Release, sem avisos de compilação, e governança dentro da suíte; web com 769 testes, `lint`, `format:check`, `tsc -b` e `api:types` sem deriva; CI verde no PR e na `main` depois do merge. Prova por mutação: 37 de 38 mutantes mortos, cobrindo cada invariante e cada regra de `Email:*` da Verification Matrix, inclusive o lock tomado depois da contagem e a invalidação antes da contagem. O sobrevivente (`sender-no-equality-check`, a conferência `MailboxAddress.TryParse` do remetente) é equivalente: um teste temporário com 3 milhões de cadeias em duas rodadas não achou endereço aceito pelo validador que o MailKit reescreva ou recuse, então a conferência ficou como defesa em profundidade.
+
+**Verificação manual** (banco descartável, SMTP local de captura em loopback, `Security=None`): os três e-mails (cadastro, redefinição e reenvio) chegaram para o endereço gravado, com assunto, prazo e token; o token antigo do reenvio passou a `400` e o novo a `200`; endereço hostil no `register` deu `400` no campo `email`; o reenvio deu `429` na quarta tentativa, pelo limite do endpoint; com o SMTP parado, `register` respondeu `201` em 0,11 s e `forgot-password` `200` em 5 ms, com um único registro de falha (tipo da exceção, identificador e tentativa) e nenhum token, endereço ou senha no log. **Pendente do usuário:** a entrega por um provedor real, com as credenciais que ele define no terminal dele, e a conferência de caixa de entrada, SPF, DKIM e DMARC; o agente não a realizou e este registro não a afirma.
+
+**Achado na verificação:** `dotnet list package --vulnerable --include-transitive` acusou `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg, `NU1903`, severidade alta, negação de serviço), que **já estava na `main`** pela cadeia do JWT (`JwtBearer`, `Microsoft.IdentityModel.Tokens`) e não vem do MailKit, cujo conjunto de pacotes saiu limpo. Corrigido à parte, sem plano, no [PR #73](https://github.com/0tter-Dev/Keytography/pull/73) (`7face3e`), com referência direta à 10.0.16. A pilha do JWT (`System.IdentityModel.Tokens.Jwt` 8.26.0) não foi atualizada, por tocar autenticação.
+
+**Limitações aceitas:** as da seção `Known Limitations`, em especial: fila em memória (reinício perde as mensagens pendentes), tokens em texto puro no banco, atraso por ataque distribuído com dois ou mais endereços de origem (até 1 hora), entregas que falham gastam a cota do teto e `forgot-password` sem invalidar tokens de redefinição anteriores. O `025` traz o link no e-mail e a tela de reenvio; o `026` documenta SPF, DKIM e DMARC.
