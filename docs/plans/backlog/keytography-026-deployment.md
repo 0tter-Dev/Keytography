@@ -7,7 +7,7 @@ expected_version_impact: minor
 actual_version_impact: pending
 priority: high
 sequence: 27
-depends_on: [keytography-022, keytography-024]
+depends_on: [keytography-022, keytography-024, keytography-025]
 authorized_capabilities:
   - docs/capabilities/authentication-and-users/README.md
   - docs/capabilities/web-interface/README.md
@@ -49,8 +49,8 @@ Toca segredos e rede (e, pelo risco acima, o controle de acesso entre perfis): p
 - **Imagem da interface**: build com `VITE_API_BASE_URL` como argumento (variável de build, não de execução), servida pelo proxy como arquivos estáticos.
 - **`deploy/compose.yaml` + `Caddyfile`**: serviços `api` e `caddy` (proxy com certificados automáticos); só o proxy publica portas (80 e 443), a API não é alcançável direto; volume nomeado para os dados; `restart: unless-stopped`; rotação do log dos contêineres.
 - **Proxy:** redireciona HTTP para HTTPS, envia à API `X-Forwarded-*` (rede declarada em `Proxy:KnownNetworks`, do `022`), serve a interface com *fallback* para `index.html`, `Cache-Control` imutável nos arquivos com hash e `no-cache` no `index.html`, HSTS, `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `frame-ancestors 'none'` e uma **CSP restritiva** para a interface (o script inline anti-flash do tema entra por hash calculado no build; qualquer `unsafe-inline` que o Radix exija em `style-src` fica registrado como limitação).
-- **Segredos e configuração** por arquivo de ambiente fora do controle de versão (`deploy/.env.example` com valores fictícios e como gerar `Jwt__Key` e o par RSA da recuperação), permissão restrita, nenhum valor no `compose.yaml`.
-- **Guia `docs/guides/deployment.md`:** requisitos do VPS, DNS (`app.` e `api.`; domínio fora de sufixo público), firewall (só 80 e 443), `.env`, primeira subida, **criação do primeiro `Admin` antes de abrir ao público** (acesso por túnel ou restrição de origem durante a criação, e conferência de `GET /auth/me`), atualização, reversão, onde ficam os logs, e os registros DNS de SPF, DKIM e DMARC do e-mail (`024`).
+- **Segredos e configuração** por arquivo de ambiente fora do controle de versão (`deploy/.env.example` com valores fictícios e como gerar `Jwt__Key` e o par RSA da recuperação; inclui `Web__BaseUrl`, a origem `https` da interface usada nos links dos e-mails, igual ao item de `Cors__AllowedOrigins` da interface, exigida em `Production` pelo `025`), permissão restrita, nenhum valor no `compose.yaml`.
+- **Guia `docs/guides/deployment.md`:** requisitos do VPS, DNS (`app.` e `api.`; domínio fora de sufixo público), firewall (só 80 e 443), `.env`, primeira subida, **criação do primeiro `Admin` antes de abrir ao público** (acesso por túnel ou restrição de origem durante a criação, e conferência de `GET /auth/me`), atualização, reversão, onde ficam os logs, os registros DNS de SPF, DKIM e DMARC do e-mail (`024`) e o aviso de **desativar o rastreamento de cliques** no provedor SMTP, que reescreveria os links dos e-mails e passaria o token (no fragmento) pelo servidor do provedor (`025`).
 - **CI:** job que constrói as duas imagens e roda um **teste de fumaça** (compose com TLS interno em hosts `.localhost`): `/health`, redirecionamento para HTTPS, preflight de CORS da origem permitida e de uma não permitida, cabeçalhos, cookie de refresh `Secure`/`HttpOnly`/`SameSite=Strict`, e a API sem porta publicada.
 - Atualizar `PROJECT-ARCHITECTURE.md` (infraestrutura decidida), `SECURITY.md` (escopo já não é "fase de planejamento", como reportar) e o `ADR-0009` do `022` se a implantação o ajustar (com aprovação).
 
