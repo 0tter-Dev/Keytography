@@ -34,7 +34,7 @@ Poupar a pessoa de copiar e colar o token: o e-mail traz um link que abre a tela
 
 ## Context
 
-Depois do `024` o token chega por e-mail, mas a pessoa ainda precisa copiá-lo para a tela `/verify-email` ou `/reset-password`, que hoje só aceitam colar o token (sem leitura de endereço). O `024` criou `POST /auth/resend-verification` e o teto por destinatário; a interface ainda não o usa. A tela de login já tem um atalho para a verificação quando recebe `403` (e-mail não verificado).
+Depois do `024` o token chega por e-mail, mas a pessoa ainda precisa copiá-lo para a tela `/verify-email` ou `/reset-password`, que hoje só aceitam colar o token (sem leitura de endereço). O `024` criou `POST /auth/resend-verification` e o teto por conta; a interface ainda não o usa. A tela de login já tem um atalho para a verificação quando recebe `403` (e-mail não verificado).
 
 Decidido no planejamento (2026-12-30): o token vai no **fragmento** do endereço (`#token=...`), que o navegador não envia ao servidor, não vai em `Referer` e não aparece em log de acesso do proxy. O texto com o token continua no e-mail como alternativa manual. Não é Design Gate porque nenhuma regra de autenticação muda (o token, a validade e o uso único são os de hoje), mas as invariantes abaixo valem do mesmo jeito.
 
