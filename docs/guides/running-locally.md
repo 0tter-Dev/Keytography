@@ -154,6 +154,35 @@ dotnet run --project src/Keytography.Api --no-launch-profile
 
 No Git Bash do Windows use `$(pwd -W)` no lugar de `$PWD` (o `dotnet` não entende o caminho `/e/...`). Tire uma variável de cada vez e a API deve falhar ao subir nomeando a chave. Apague `keytography-manual.db` ao terminar. Os testes automáticos (`dotnet test`) cobrem cada caso (`ProductionHardeningTests`).
 
+## Limite de tentativas (`RateLimiting:*`)
+
+Desde o `keytography-023` os endpoints de autenticação limitam tentativas, em qualquer ambiente (`429` com `Retry-After`; o comportamento está na [capability de autenticação](../capabilities/authentication-and-users/README.md)). Cada política tem `PermitLimit` (de 1 a 1000) e `WindowSeconds` (de 1 a 86400); fora disso a API não sobe, e **não há chave para desligar**. O limite é em memória: reiniciar a API zera os contadores.
+
+| Política (`RateLimiting:<Política>:…`) | Endpoint | Chave do limite | Padrão |
+| --- | --- | --- | --- |
+| `Login` | `POST /auth/login` | endereço | 10 em 15 min |
+| `LoginIdentifier` | `POST /auth/login` | endereço + login | 5 em 15 min |
+| `Register` | `POST /auth/register` | endereço | 5 em 1 h |
+| `ForgotPassword` | `POST /auth/forgot-password` | endereço | 5 em 1 h |
+| `ForgotPasswordIdentifier` | `POST /auth/forgot-password` | endereço + e-mail | 3 em 1 h |
+| `VerifyEmail` | `POST /auth/verify-email` | endereço | 10 em 15 min |
+| `ResetPassword` | `POST /auth/reset-password` | endereço | 10 em 15 min |
+| `ChangePassword` | `POST /auth/change-password` | usuário | 5 em 15 min |
+
+Em variável de ambiente: `RateLimiting__Login__PermitLimit=3` e `RateLimiting__Login__WindowSeconds=60`. O endereço é o que a configuração de proxy entrega (em desenvolvimento, o da sua máquina).
+
+Para ver o `429` sem esperar, suba a API (banco de desenvolvimento ou descartável) com um teto baixo e repita o mesmo pedido; no Git Bash:
+
+```bash
+export RateLimiting__Login__PermitLimit=3 RateLimiting__Login__WindowSeconds=60
+dotnet run --project src/Keytography.Api
+# em outro terminal: 3 respostas 401 e então 429
+for i in 1 2 3 4; do curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:5247/auth/login -H "Content-Type: application/json" -d '{"login":"ana","password":"errada"}'; done
+curl -si -X POST http://localhost:5247/auth/login -H "Content-Type: application/json" -d '{"login":"ana","password":"errada"}' | head -12
+```
+
+O último comando mostra `429`, `Retry-After: 60` e o corpo `application/problem+json` genérico. Um corpo acima de 16 KB nesses endpoints responde `413`. Os testes automáticos (`AuthRateLimitingTests`, `dotnet test`) cobrem cada endpoint, a chave do endereço, a concorrência e a configuração.
+
 ## Ferramentas locais (dotnet-ef)
 
 O projeto usa um [manifesto de ferramentas locais](../../.config/dotnet-tools.json) para o `dotnet-ef` (usado para gerar novas migrations). Restaure com:
@@ -242,6 +271,15 @@ Roteiro repetível (o usado na verificação manual do `keytography-012`), com u
 4. Pare e suba a API de novo, sem recarregar a página, e troque a senha outra vez: a troca funciona (o cofre continua exigindo novo login).
 5. Com a API parada, **Sair de todos os dispositivos** e confirme: você vai ao login com o aviso de que as outras sessões podem continuar abertas.
 6. Suba a API, entre nos dois navegadores e repita o passo 5: o aviso é de que todas foram encerradas, e o outro navegador cai na chamada seguinte.
+
+### Verificando o limite de tentativas na interface web
+
+Roteiro do `keytography-023`, com banco descartável e um usuário de teste verificado. Suba a API com tetos baixos (`RateLimiting__Login__PermitLimit=3`, `RateLimiting__ForgotPassword__PermitLimit=2`, `RateLimiting__ChangePassword__PermitLimit=2`, todos com `WindowSeconds=120`):
+
+1. Em **Entrar**, erre a senha três vezes e tente de novo: a quarta tentativa mostra "Muitas tentativas. Tente novamente em 2 minutos." (não "Login ou senha incorretos."), a sessão não é aberta nem marcada como expirada e o formulário continua preenchido.
+2. Em **Esqueci minha senha**, envie o mesmo e-mail duas vezes e uma terceira: a mensagem de "muitas tentativas" aparece, sem revelar se o e-mail existe.
+3. Entre (depois da espera, ou reiniciando a API) e, em **Configurações**, erre a senha atual duas vezes e tente uma terceira, já com a senha certa: a mensagem diz "Muitas tentativas. Nada foi alterado…", você continua logado, os campos continuam preenchidos e a senha não mudou.
+4. Reinicie a API e confira que a tela volta a funcionar.
 
 ### Verificando a supervisão do Admin
 

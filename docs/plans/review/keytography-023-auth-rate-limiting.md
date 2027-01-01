@@ -1,6 +1,6 @@
 ---
 id: keytography-023
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -126,15 +126,21 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 - O limite não fecha a limitação do `refresh` e do `logout`, que não são limitados.
 - Todo pedido conta, inclusive os bem-sucedidos: quem faz mais logins legítimos que o limite em uma janela precisa esperar.
 - Janela deslizante em memória: o limite vale por instância, e os testes de expiração dependem de janelas reais curtas.
+- O `Retry-After` é a janela da política (um teto): a espera real pode ser menor.
+- Pedidos de preflight do CORS (`OPTIONS`) são respondidos antes do limitador e não contam.
 
 ## Implementation Clarifications
 
-- O nível 1 usa o `UseRateLimiter` do framework com políticas nomeadas por endpoint (`RequireRateLimiting`); o nível 2 usa um serviço de limite por identificador (o mesmo limitador particionado, com a chave `endereço + hash do identificador`) chamado por um filtro de endpoint depois de o corpo ser vinculado. Os dois devolvem o mesmo `429` (`ProblemDetails` genérico, `Retry-After`).
-- A ordem do pipeline continua a do `022` (cabeçalhos de proxy, cabeçalhos de segurança, tratador de erro, HSTS, CORS), seguida de `UseAuthentication`, `UseRateLimiter` e `UseAuthorization`.
-- O teto de 16 KB usa o limite de corpo por endpoint do framework, e o `413` é declarado no contrato junto com o `429`.
-- A configuração de teste sobe os tetos (`PermitLimit`) de todas as políticas; os testes do limitador usam tetos pequenos e janelas de 1 a 2 s. O limitador nunca é desligado.
-- O contador de partições por identificador é observável por um gancho de teste (número de partições criadas), para provar a memória limitada.
-- O `resend-verification` do `024` entra como política anônima por endereço + e-mail, igual à do `forgot-password`.
+- **Dois pontos do pipeline.** O nível 1 usa o `UseRateLimiter` do framework com uma política nomeada por endpoint (`RequireRateLimiting`), na ordem `UseCors`, `UseAuthentication`, `UseRateLimiter`, `UseAuthorization`, `UseRequestBodyLimit` (depois da ordem do `022`: proxy, cabeçalhos de segurança, tratador de erro e HSTS). O nível 2 é um filtro de endpoint (`AuthRateLimiter`, o mesmo limitador particionado, com a chave `endereço + hash do identificador`) que roda depois de o corpo ser vinculado e antes do handler. Os dois devolvem o mesmo `429` (`TooManyAttemptsResult`).
+- **`Retry-After` é a janela da política, não a espera exata.** A lease do limitador em janela deslizante do framework lista o metadado `RETRY_AFTER` mas não entrega o valor (`TryGetMetadata` devolve `false`; a de janela fixa entrega), confirmado em um teste descartável. Passada uma janela inteira toda tentativa contada já expirou, então a janela é um teto seguro; a espera real pode ser menor. No nível 1 a política vem do metadado do endpoint (`EnableRateLimitingAttribute`).
+- **Relógio.** O assembly do framework (.NET 10.0.12) referencia `Stopwatch.GetTimestamp` e nenhum `DateTime.UtcNow`/`Now`: a janela é monotônica. Conferido pelos metadados do assembly, **não** por um teste que mude o relógio de parede (não há como fazê-lo daqui). O limitador não aceita o `TimeProvider` de teste; a expiração é testada com janela real de 1 s.
+- **Teto de 16 KB por middleware próprio** (`UseRequestBodyLimit`), não pelo `RequestSizeLimit`: recusa com `413` pelo `Content-Length`, define `IHttpMaxRequestBodySizeFeature` quando o servidor o oferece (Kestrel) e envolve o corpo em um fluxo que recusa ao passar do teto. O fluxo existe porque o servidor de teste não tem a feature e porque o corpo em pedaços não traz `Content-Length`. O caminho do Kestrel (`feature`) só foi exercitado na verificação manual.
+- **Configuração.** `RateLimiting:<Política>:PermitLimit` e `WindowSeconds` com as políticas `Login`, `Register`, `ForgotPassword`, `VerifyEmail`, `ResetPassword`, `LoginIdentifier`, `ForgotPasswordIdentifier` e `ChangePassword`. A configuração de teste (`ApiFactory`) sobe todas ao teto aceito (1000 por hora), sem desligar o limitador; os testes do limite sobrescrevem só a política que exercitam.
+- **Memória observável.** `AuthRateLimiter.PartitionsCreated` conta as partições do nível 2 criadas (o teste da memória limitada o usa).
+- **Endereço.** `RateLimitKeys.Address`: `addr:none` sem endereço remoto, IPv4 mapeado vira IPv4, IPv6 usa os 64 bits da rede. `RateLimitKeys.User` cai no endereço sem token válido.
+- **Interface.** `AuthFailureInfo` (`kind` e `retryAfterSeconds`) substitui o tipo simples nas telas; `429` é tratado uma vez em `run()` (autenticação) e em `changePassword`, antes do mapeamento por status, e `parseRetryAfter` só aceita segundos inteiros de 1 a 86400.
+- **`413` com corpo problem+json.** Sem corpo, o Kestrel responde `413` vazio (`Content-Length: 0`), o que divergiria do contrato (`ProducesProblem(413)`). O middleware completa, depois do `next`, toda resposta `413` ainda não iniciada com o mesmo `application/problem+json` do `429`; os testes conferem o tipo e o `status` nos dois caminhos (com e sem `Content-Length`).
+- O `resend-verification` do `024` entra como política anônima por endereço + e-mail, igual à do `forgot-password` (não é implementado aqui).
 
 ## Verification Matrix
 
@@ -153,6 +159,14 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 | 6 e a mensagem na interface | testes RTL por tela (`429` não encerra sessão; troca de senha diz "nada foi alterado") | tratar `429` como 401 ou como rede: falha |
 | Contrato | `api:types` e teste de drift do OpenAPI | esquecer de regenerar: falha |
 | 7: dentro do limite como hoje | os 241 e os 719 testes existentes | qualquer regressão falha |
+
+### Resultado da verificação (entrega)
+
+- **Suítes:** backend 296 testes (241 existentes + 55 novos) em Debug e Release, 0 falhas, 0 avisos no build Release; governança e nomes de branch (57); web 769 testes (os 719 existentes, sem alteração de expectativa, + 50 novos), `lint`, `format:check`, `build` e `api:types` sem deriva.
+- **Invariante 7:** nenhum teste existente precisou de exceção: a configuração de teste (`ApiFactory`) só sobe os tetos para 1000 por hora.
+- **Mutação, backend (57 mutantes em `RateLimiting/`, `Program.cs` e `AuthEndpoints.cs`):** todos morreram, exceto `kestrel body feature not set`, que não é observável no servidor de teste (ele não oferece `IHttpMaxRequestBodySizeFeature`); esse caminho foi verificado à mão contra o Kestrel real (ver abaixo). Quatro mutantes sobreviveram na primeira rodada e cada um virou correção: a checagem de `Content-Length` e o `catch` de `413` eram código redundante com o fluxo limitado (removidos; o corpo do `413` passou a ser escrito depois do `next`, ver Implementation Clarifications); o `Retry-After` do nível do identificador e o identificador com par substituto solto não tinham teste (testes novos, agora matam). Os mutantes do corpo foram repetidos sobre o código final e morreram.
+- **Mutação, interface (9 mutantes em `auth-api`, `account-api`, `retry-after`, `AuthError`, `ChangePasswordForm`, `LoginPage`):** todos morreram.
+- **Verificação manual** (banco descartável, API em Development com tetos baixos, Kestrel real, interface no navegador): login errado 3× mostra "Login ou senha incorretos." e a 4ª "Muitas tentativas. Tente novamente em 2 minutos." (3× `401` e `429`); `forgot-password` 2× `200` idêntico e a 3ª com a mesma mensagem; `change-password` 2× `400` ("Senha atual incorreta.") e a 3ª "Muitas tentativas. Nada foi alterado. Tente novamente em 2 minutos.", com a sessão ativa e os campos preenchidos; depois de passada a janela o limite liberou sozinho; o `429` chega ao navegador legível (`Access-Control-Expose-Headers: Retry-After`), com `Retry-After: 120`; corpo de 20 KB em `register`, com `Content-Length` e em pedaços, responde `413` com `application/problem+json`; corpo pequeno segue para a validação (`400`); endpoint sem teto (`refresh`) aceita corpo maior.
 
 ## Documentation Updates
 

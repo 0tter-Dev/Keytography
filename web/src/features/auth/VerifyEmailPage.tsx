@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { useSubmitFailure } from '@/lib/use-submit-failure'
-import { verifyEmail, type AuthFailure } from './auth-api'
+import { verifyEmail, type AuthFailureInfo } from './auth-api'
 import { verifyEmailSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
 
@@ -19,7 +19,7 @@ type VerifyEmailValues = { token: string }
 export function VerifyEmailPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailureInfo>()
   const schema = useMemo(() => verifyEmailSchema(t), [t])
   const {
     register,

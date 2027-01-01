@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { retryAfterMinutes } from '@/lib/retry-after'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { useSubmitFailure } from '@/lib/use-submit-failure'
-import { changePassword, type PasswordChangeFailure } from './account-api'
+import { changePassword, type PasswordChangeFailureInfo } from './account-api'
 import { changePasswordSchema } from './account-schemas'
 
 type Values = { currentPassword: string; newPassword: string; confirmPassword: string }
@@ -19,8 +20,17 @@ const EMPTY: Values = { currentPassword: '', newPassword: '', confirmPassword: '
 
 export function ChangePasswordForm() {
   const { t } = useTranslation()
-  const { failure, attempt, setFailure } = useSubmitFailure<PasswordChangeFailure>()
+  const { failure, attempt, setFailure } = useSubmitFailure<PasswordChangeFailureInfo>()
   const schema = useMemo(() => changePasswordSchema(t), [t])
+  const failureMessage = (info: PasswordChangeFailureInfo) => {
+    if (info.kind !== 'rateLimited') {
+      return t(`settings.password.errors.${info.kind}`)
+    }
+    const minutes = retryAfterMinutes(info.retryAfterSeconds)
+    return minutes === undefined
+      ? t('settings.password.errors.rateLimited')
+      : t('settings.password.errors.rateLimitedWait', { count: minutes })
+  }
   const {
     register,
     handleSubmit,
@@ -35,7 +45,7 @@ export function ChangePasswordForm() {
     if (result.ok) {
       reset(EMPTY)
       toast.success(t('settings.password.success'))
-    } else if (result.failure === 'wrongCurrent') {
+    } else if (result.failure.kind === 'wrongCurrent') {
       setError('currentPassword', { message: t('settings.password.errors.wrongCurrent') })
     } else {
       setFailure(result.failure)
@@ -49,7 +59,7 @@ export function ChangePasswordForm() {
         <CardDescription>{t('settings.password.description')}</CardDescription>
       </div>
 
-      {failure && <ErrorAlert key={attempt}>{t(`settings.password.errors.${failure}`)}</ErrorAlert>}
+      {failure && <ErrorAlert key={attempt}>{failureMessage(failure)}</ErrorAlert>}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
         <FormField label={t('settings.password.current')} error={errors.currentPassword?.message}>

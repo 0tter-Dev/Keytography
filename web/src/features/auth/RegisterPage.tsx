@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { useSubmitFailure } from '@/lib/use-submit-failure'
-import { register as registerUser, type AuthFailure } from './auth-api'
+import { register as registerUser, type AuthFailureInfo } from './auth-api'
 import { registerSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
 
@@ -19,7 +19,7 @@ type RegisterValues = { login: string; email: string; password: string; confirmP
 export function RegisterPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailureInfo>()
   const schema = useMemo(() => registerSchema(t), [t])
   const {
     register,
