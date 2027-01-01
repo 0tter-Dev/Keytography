@@ -1,10 +1,10 @@
 ---
 id: keytography-023
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: high
 sequence: 24
 depends_on: [keytography-022]
@@ -178,3 +178,20 @@ Propostas; a aprovação de cada uma é registrada no `Approval` ao ativar o pla
 - `docs/ROADMAP.md`: link do plano na pasta `review/`. `docs/STATUS.md`: o marco entra no fechamento.
 
 ## Outcome
+
+Entregue em 2027-01-01 pelo [PR #69](https://github.com/0tter-Dev/Keytography/pull/69), aprovado e mergeado pelo usuário na `main` com squash (`86c06c6`). Commit da branch: `d7ea88b`. O plano foi criado no [PR #64](https://github.com/0tter-Dev/Keytography/pull/64), revisado e ativado no [PR #68](https://github.com/0tter-Dev/Keytography/pull/68) e implementado no PR #69.
+
+**Impacto de versão:** `minor`, como previsto (`429` e `413` declarados no contrato dos seis endpoints, configuração `RateLimiting:*` nova com padrões; nada removido nem renomeado e nenhuma dependência nem migração nova).
+
+**Entregue:**
+
+- Limite de tentativas (`RateLimiting/`, janela deslizante do framework, em memória, relógio monotônico): nível 1 por endereço (por usuário em `change-password`) no pipeline, antes do corpo, do banco e do hash; nível 2 por endereço + identificador (hash SHA-256 truncado do login ou e-mail normalizado) em `login` e `forgot-password`, em um filtro de endpoint antes do banco e do hash, com o endereço sempre na chave e partições ociosas que expiram.
+- Resposta `429` `application/problem+json` genérica, igual para conta existente e inexistente, com `Retry-After` (a janela da política: a lease da janela deslizante não informa a espera) exposto no CORS, e `413` problem+json para corpo acima de 16 KB nos endpoints limitados.
+- Chave do endereço: o que a configuração de proxy do `022` entrega; IPv4 mapeado vira IPv4, IPv6 por /64 e conexão sem endereço numa partição única.
+- Configuração `RateLimiting:<Política>:PermitLimit` e `WindowSeconds` validada ao subir, sem chave para desligar.
+- Interface: falha `rateLimited` nas cinco telas de autenticação e na troca de senha ("Muitas tentativas…", "Nada foi alterado" na troca), sem mexer na sessão nem na tela.
+- Contrato, README, capabilities e guia local atualizados; `openapi.json` e `schema.d.ts` regenerados.
+
+**Validação final:** `dotnet test` com 296 testes (241 existentes + 55 novos) em Debug e Release, 0 avisos no build Release e governança com 57; web com 769 testes, `lint`, `format:check`, `build` e `api:types` sem deriva. Prova por mutação: 56 dos 57 mutantes do backend e 9 de 9 da interface mortos (o sobrevivente, `kestrel body feature not set`, só é observável no Kestrel real e foi verificado à mão). Verificação manual com banco descartável, Kestrel real e a interface no navegador: limite de `login`, `forgot-password` e `change-password` visto na tela, `413` com e sem `Content-Length`, `429` legível pelo navegador (CORS). Detalhes na Verification Matrix. Achado na verificação: o Kestrel respondia `413` sem corpo, divergindo do contrato; corrigido antes do merge, com teste.
+
+**Limitações aceitas (vale a leitura antes do `024`):** estado em memória (reinício zera; uma instância só); não contém ataque distribuído por muitos endereços nem é teto global de concorrência do Argon2id; quem compartilha endereço (NAT) compartilha o limite; `refresh` e `logout` seguem sem limite; o `Retry-After` pode exagerar a espera. O `resend-verification` do `024` deve usar o mesmo limitador.
