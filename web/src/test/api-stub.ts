@@ -23,7 +23,7 @@ export type StubbedCall = {
   body: unknown
   credentials: RequestCredentials
 }
-export type StubReply = { status?: number; body?: unknown }
+export type StubReply = { status?: number; body?: unknown; headers?: Record<string, string> }
 type Handler = StubReply | ((call: StubbedCall) => StubReply | Promise<StubReply>)
 
 /**
@@ -50,7 +50,7 @@ export function stubApi(handlers: Record<string, Handler>) {
     const reply = typeof handler === 'function' ? await handler(call) : handler
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status ?? 200,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...reply.headers },
     })
   })
   vi.stubGlobal('fetch', fetchMock)

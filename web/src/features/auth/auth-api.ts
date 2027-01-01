@@ -1,4 +1,5 @@
 import { api } from '@/api/client'
+import { parseRetryAfter } from '@/lib/retry-after'
 
 /** Falhas de autenticação que a interface sabe explicar (cada uma tem um texto em `auth.errors`). */
 export type AuthFailure =
@@ -7,10 +8,15 @@ export type AuthFailure =
   | 'conflict'
   | 'invalidToken'
   | 'invalidInput'
+  /** `429` do limite de tentativas: nunca é credencial inválida nem falha de rede, e não mexe na sessão. */
+  | 'rateLimited'
   | 'network'
   | 'unknown'
 
-export type AuthResult<T> = { ok: true; data: T } | { ok: false; failure: AuthFailure }
+/** Falha explicada: o tipo e, no limite de tentativas, quanto esperar (`Retry-After`, em segundos). */
+export type AuthFailureInfo = { kind: AuthFailure; retryAfterSeconds?: number }
+
+export type AuthResult<T> = { ok: true; data: T } | { ok: false; failure: AuthFailureInfo }
 
 type Outcome<T> = { data?: T; response: Response }
 
@@ -23,9 +29,15 @@ async function run<T>(
     if (response.ok && data !== undefined) {
       return { ok: true, data }
     }
-    return { ok: false, failure: failureFor(response.status) }
+    if (response.status === 429) {
+      return {
+        ok: false,
+        failure: { kind: 'rateLimited', retryAfterSeconds: parseRetryAfter(response.headers) },
+      }
+    }
+    return { ok: false, failure: { kind: failureFor(response.status) } }
   } catch {
-    return { ok: false, failure: 'network' }
+    return { ok: false, failure: { kind: 'network' } }
   }
 }
 

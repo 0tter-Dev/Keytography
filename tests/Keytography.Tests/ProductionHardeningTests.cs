@@ -213,28 +213,9 @@ public class ProductionHardeningTests
         public string? Scheme { get; set; }
     }
 
-    /// <summary>O servidor de teste nao tem endereco remoto: o teste o informa pelo cabecalho X-Test-Remote-Ip.</summary>
-    private sealed class FakeRemoteIpStartupFilter : IStartupFilter
-    {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
-            app =>
-            {
-                app.Use((context, nextMiddleware) =>
-                {
-                    if (context.Request.Headers.TryGetValue("X-Test-Remote-Ip", out var ip))
-                    {
-                        context.Connection.RemoteIpAddress = IPAddress.Parse(ip.ToString());
-                    }
-
-                    return nextMiddleware(context);
-                });
-                next(app);
-            };
-    }
-
     private static Action<IServiceCollection> ObserveRequests(RequestObserver observer) => services =>
     {
-        services.AddSingleton<IStartupFilter, FakeRemoteIpStartupFilter>();
+        FakeRemoteIpStartupFilter.Register(services);
 
         // A autenticacao roda em toda requisicao: ali se le o endereco e o esquema ja tratados pelo proxy.
         services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>

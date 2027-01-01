@@ -68,6 +68,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
                 ["Jwt:Audience"] = "Keytography.Tests",
                 ["Recovery:PrivateKeyPem"] = _testRecoveryKey.ExportRSAPrivateKeyPem()
             });
+            // Os testes fazem muitos pedidos do mesmo endereco (ou sem endereco): os tetos sobem ao maximo aceito,
+            // sem desligar o limitador. Os testes do limite sobrescrevem a politica que exercitam (extraConfiguration).
+            configBuilder.AddInMemoryCollection(RateLimitSettings.HighCeilings());
             configBuilder.AddInMemoryCollection(_extraConfiguration);
         });
 

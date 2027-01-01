@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { useSubmitFailure } from '@/lib/use-submit-failure'
-import { forgotPassword, type AuthFailure } from './auth-api'
+import { forgotPassword, type AuthFailureInfo } from './auth-api'
 import { forgotPasswordSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
 
@@ -18,7 +18,7 @@ type ForgotPasswordValues = { email: string }
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation()
-  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailureInfo>()
   const [sent, setSent] = useState(false)
   const schema = useMemo(() => forgotPasswordSchema(t), [t])
   const {

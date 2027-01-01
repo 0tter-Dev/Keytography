@@ -194,6 +194,39 @@ describe('alterar senha', () => {
     expect(callsTo(calls, '/auth/change-password')).toHaveLength(1)
   })
 
+  it('429 do limite de tentativas: diz que nada foi alterado, mantém a sessão e os campos e não reenvia', async () => {
+    const { calls } = openSettings({
+      [CHANGE]: { status: 429, body: { status: 429 }, headers: { 'Retry-After': '900' } },
+    })
+
+    await submit()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      password.errors.rateLimitedWait_other.replace('{{count}}', '15'),
+    )
+    expect(alert).toHaveTextContent('Nada foi alterado')
+    expect(alert).not.toHaveTextContent(password.errors.uncertain)
+    // Não derruba a sessão: nada de refresh, logout nem volta ao login; o que foi digitado continua.
+    expect(useSessionStore.getState().token).toBe('jwt-da-ana')
+    expect(useSessionStore.getState().expired).toBe(false)
+    expect(screen.queryByRole('heading', { name: auth.login.title })).not.toBeInTheDocument()
+    expectFieldValues(OLD, NEW, NEW)
+    await settle()
+    expect(calls.map((call) => call.path)).not.toContain('/auth/refresh')
+    expect(calls.map((call) => call.path)).not.toContain('/auth/logout')
+    expect(callsTo(calls, '/auth/change-password')).toHaveLength(1)
+  })
+
+  it('429 sem Retry-After utilizável: diz "alguns minutos" e que nada foi alterado', async () => {
+    openSettings({ [CHANGE]: { status: 429, headers: { 'Retry-After': 'logo' } } })
+
+    await submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(password.errors.rateLimited)
+    expect(password.errors.rateLimited).toContain('Nada foi alterado')
+  })
+
   it('401 que a sessão não explica (refresh sem resposta): avisa que nada foi feito', async () => {
     openSettings({ [CHANGE]: { status: 401 }, 'POST /auth/refresh': { status: 503 } })
 

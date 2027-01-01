@@ -5,6 +5,7 @@ using Keytography.Api.OpenApi;
 using Keytography.Api.PasswordEvaluation;
 using Keytography.Api.PasswordGeneration;
 using Keytography.Api.Production;
+using Keytography.Api.RateLimiting;
 using Keytography.Api.Vault;
 using Keytography.Domain;
 using Keytography.Domain.PasswordEvaluation;
@@ -49,8 +50,12 @@ builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((options, c
         .WithOrigins(AllowedOrigins.Resolve(configuration))
         .AllowAnyHeader()
         .AllowAnyMethod()
+        // Sem expor Retry-After, o navegador o esconde entre app. e api. e o 429 pareceria falha de rede (keytography-023).
+        .WithExposedHeaders("Retry-After")
         .AllowCredentials());
 });
+
+builder.Services.AddAuthRateLimiting();
 
 builder.Services.AddScoped<IEmailSender, LoggingEmailSender>();
 
@@ -202,7 +207,11 @@ if (app.Environment.IsProduction())
 
 app.UseCors(WebCorsPolicy);
 app.UseAuthentication();
+// Depois da autenticacao (change-password limita por usuario) e antes de a autorizacao, do corpo, do banco e
+// de qualquer hash de senha (keytography-023). Depois do CORS: o 429 carrega os cabecalhos da origem permitida.
+app.UseRateLimiter();
 app.UseAuthorization();
+app.UseRequestBodyLimit();
 
 if (app.Environment.IsDevelopment())
 {

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Keytography.Domain;
 using Keytography.Domain.Security;
+using Keytography.Api.RateLimiting;
 using Keytography.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,15 +19,22 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/auth");
 
-        group.MapPost("/register", RegisterAsync).Produces<RegisterResponse>(StatusCodes.Status201Created);
-        group.MapPost("/verify-email", VerifyEmailAsync).Produces<MessageResponse>();
-        group.MapPost("/login", LoginAsync).Produces<LoginResponse>();
+        group.MapPost("/register", RegisterAsync).Produces<RegisterResponse>(StatusCodes.Status201Created)
+            .LimitAttempts<RegisterRequest>(RateLimitPolicies.Register);
+        group.MapPost("/verify-email", VerifyEmailAsync).Produces<MessageResponse>()
+            .LimitAttempts<VerifyEmailRequest>(RateLimitPolicies.VerifyEmail);
+        group.MapPost("/login", LoginAsync).Produces<LoginResponse>()
+            .LimitAttempts<LoginRequest>(RateLimitPolicies.Login, RateLimitPolicies.LoginIdentifier, request => request.Login);
         group.MapPost("/refresh", RefreshAsync).Produces<LoginResponse>();
         group.MapPost("/logout", LogoutAsync).Produces(StatusCodes.Status204NoContent);
         group.MapPost("/logout-all", LogoutAllAsync).RequireAuthorization().Produces(StatusCodes.Status204NoContent);
-        group.MapPost("/forgot-password", ForgotPasswordAsync).Produces<MessageResponse>();
-        group.MapPost("/reset-password", ResetPasswordAsync).Produces<MessageResponse>();
-        group.MapPost("/change-password", ChangePasswordAsync).RequireAuthorization().Produces(StatusCodes.Status204NoContent);
+        group.MapPost("/forgot-password", ForgotPasswordAsync).Produces<MessageResponse>()
+            .LimitAttempts<ForgotPasswordRequest>(
+                RateLimitPolicies.ForgotPassword, RateLimitPolicies.ForgotPasswordIdentifier, request => request.Email);
+        group.MapPost("/reset-password", ResetPasswordAsync).Produces<MessageResponse>()
+            .LimitAttempts<ResetPasswordRequest>(RateLimitPolicies.ResetPassword);
+        group.MapPost("/change-password", ChangePasswordAsync).RequireAuthorization().Produces(StatusCodes.Status204NoContent)
+            .LimitAttempts<ChangePasswordRequest>(RateLimitPolicies.ChangePassword);
         group.MapGet("/me", GetMeAsync).RequireAuthorization().Produces<MeResponse>();
     }
 

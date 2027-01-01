@@ -1,4 +1,5 @@
 import { api } from '@/api/client'
+import { parseRetryAfter } from '@/lib/retry-after'
 
 /** Falhas da troca de senha que a tela sabe explicar (textos em `settings.password.errors`). */
 export type PasswordChangeFailure =
@@ -6,11 +7,16 @@ export type PasswordChangeFailure =
   | 'rejected'
   | 'conflict'
   | 'unauthorized'
+  /** `429` do limite de tentativas: a senha atual nem chegou a ser verificada, e nada foi alterado. */
+  | 'rateLimited'
   /** Sem resposta que diga o que aconteceu: a senha PODE ter sido alterada. */
   | 'uncertain'
   | 'unknown'
 
-export type PasswordChangeResult = { ok: true } | { ok: false; failure: PasswordChangeFailure }
+/** Falha explicada: o tipo e, no limite de tentativas, quanto esperar (`Retry-After`, em segundos). */
+export type PasswordChangeFailureInfo = { kind: PasswordChangeFailure; retryAfterSeconds?: number }
+
+export type PasswordChangeResult = { ok: true } | { ok: false; failure: PasswordChangeFailureInfo }
 
 /**
  * `POST /auth/change-password`. Chamada direta, sem cache de consultas nem de mutações: as senhas
@@ -25,9 +31,15 @@ export async function changePassword(body: {
     if (response.ok) {
       return { ok: true }
     }
-    return { ok: false, failure: failureFor(response.status, error) }
+    if (response.status === 429) {
+      return {
+        ok: false,
+        failure: { kind: 'rateLimited', retryAfterSeconds: parseRetryAfter(response.headers) },
+      }
+    }
+    return { ok: false, failure: { kind: failureFor(response.status, error) } }
   } catch {
-    return { ok: false, failure: 'uncertain' }
+    return { ok: false, failure: { kind: 'uncertain' } }
   }
 }
 

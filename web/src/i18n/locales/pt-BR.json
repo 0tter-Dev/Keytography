@@ -139,6 +139,9 @@
       "conflict": "Login ou e-mail já cadastrado.",
       "invalidToken": "Token inválido ou expirado. Confira o token ou solicite um novo.",
       "invalidInput": "Os dados informados não foram aceitos. Revise o formulário.",
+      "rateLimited": "Muitas tentativas. Tente novamente em alguns minutos.",
+      "rateLimitedWait_one": "Muitas tentativas. Tente novamente em {{count}} minuto.",
+      "rateLimitedWait_other": "Muitas tentativas. Tente novamente em {{count}} minutos.",
       "network": "Não foi possível falar com o servidor. Tente novamente.",
       "unknown": "Algo deu errado. Tente novamente."
     },
@@ -394,6 +397,9 @@
         "rejected": "A nova senha não foi aceita.",
         "conflict": "A senha foi alterada por outro pedido enquanto este era processado, e este não valeu. Confira qual senha vale antes de tentar de novo.",
         "unauthorized": "Não foi possível confirmar a sua sessão agora e nada foi feito. Tente de novo em instantes.",
+        "rateLimited": "Muitas tentativas. Nada foi alterado. Tente novamente em alguns minutos.",
+        "rateLimitedWait_one": "Muitas tentativas. Nada foi alterado. Tente novamente em {{count}} minuto.",
+        "rateLimitedWait_other": "Muitas tentativas. Nada foi alterado. Tente novamente em {{count}} minutos.",
         "uncertain": "Não recebemos a confirmação do servidor: a senha pode ter sido alterada. Saia e entre com a nova senha antes de tentar de novo.",
         "unknown": "Não foi possível alterar a senha. Nada foi alterado."
       }

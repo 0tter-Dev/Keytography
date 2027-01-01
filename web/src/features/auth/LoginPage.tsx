@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { useSubmitFailure } from '@/lib/use-submit-failure'
-import { login, type AuthFailure } from './auth-api'
+import { login, type AuthFailureInfo } from './auth-api'
 import { loginSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
 import { loginRedirectTarget } from './redirect'
@@ -24,7 +24,7 @@ export function LoginPage() {
   const location = useLocation()
   const signIn = useSessionStore((state) => state.signIn)
   const expired = useSessionStore((state) => state.expired)
-  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailureInfo>()
   const schema = useMemo(() => loginSchema(t), [t])
   const {
     register,
@@ -52,7 +52,7 @@ export function LoginPage() {
 
       {expired && !failure && <Alert>{t('auth.login.sessionExpired')}</Alert>}
       {failure && <AuthError key={attempt} failure={failure} />}
-      {failure === 'emailNotVerified' && (
+      {failure?.kind === 'emailNotVerified' && (
         <Link to="/verify-email" className="text-sm font-medium underline underline-offset-4">
           {t('auth.login.verifyEmailLink')}
         </Link>

@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useSingleFlight } from '@/lib/use-single-flight'
 import { useSubmitFailure } from '@/lib/use-submit-failure'
-import { resetPassword, type AuthFailure } from './auth-api'
+import { resetPassword, type AuthFailureInfo } from './auth-api'
 import { resetPasswordSchema } from './auth-schemas'
 import { AuthError } from './AuthError'
 
@@ -19,7 +19,7 @@ type ResetPasswordValues = { token: string; newPassword: string; confirmPassword
 export function ResetPasswordPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailure>()
+  const { failure, attempt, setFailure } = useSubmitFailure<AuthFailureInfo>()
   const schema = useMemo(() => resetPasswordSchema(t), [t])
   const {
     register,
