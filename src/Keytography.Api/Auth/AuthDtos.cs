@@ -12,6 +12,8 @@ public record LoginResponse(string Token, DateTimeOffset ExpiresAt);
 
 public record ForgotPasswordRequest(string Email);
 
+public record ResendVerificationRequest(string Email);
+
 public record ResetPasswordRequest(string Token, string NewPassword);
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);

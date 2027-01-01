@@ -81,6 +81,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IDisposable
 
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
+            // Entrega na hora ao FakeEmailSender (o e-mail ja esta em SentEmails quando a resposta volta). Os testes da
+            // fila real trocam esta caixa de saida em configureServices (keytography-024).
+            services.RemoveAll<IEmailOutbox>();
+            services.AddSingleton<IEmailOutbox>(new InlineEmailOutbox(EmailSender));
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);

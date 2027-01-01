@@ -88,6 +88,7 @@ public class AuthRateLimitingTests
         "/auth/register" => new RegisterRequest("ana", "ana@example.com", "supersecret1"),
         "/auth/verify-email" => new VerifyEmailRequest("not-a-token"),
         "/auth/forgot-password" => new ForgotPasswordRequest("ana@example.com"),
+        "/auth/resend-verification" => new ResendVerificationRequest("ana@example.com"),
         "/auth/reset-password" => new ResetPasswordRequest("not-a-token", "supersecret1"),
         _ => throw new ArgumentOutOfRangeException(nameof(path))
     };
@@ -131,6 +132,7 @@ public class AuthRateLimitingTests
     [InlineData("Login", "/auth/login", HttpStatusCode.Unauthorized)]
     [InlineData("Register", "/auth/register", HttpStatusCode.Created)]
     [InlineData("ForgotPassword", "/auth/forgot-password", HttpStatusCode.OK)]
+    [InlineData("ResendVerification", "/auth/resend-verification", HttpStatusCode.OK)]
     [InlineData("VerifyEmail", "/auth/verify-email", HttpStatusCode.BadRequest)]
     [InlineData("ResetPassword", "/auth/reset-password", HttpStatusCode.BadRequest)]
     public async Task Attempts_beyond_the_limit_are_refused_with_429_and_Retry_After(string policy, string path, HttpStatusCode firstStatus)
@@ -285,6 +287,7 @@ public class AuthRateLimitingTests
     [Theory]
     [InlineData("LoginIdentifier", "/auth/login")]
     [InlineData("ForgotPasswordIdentifier", "/auth/forgot-password")]
+    [InlineData("ResendVerificationIdentifier", "/auth/resend-verification")]
     public async Task The_identifier_level_also_answers_429_with_the_policy_window_as_Retry_After(string policy, string path)
     {
         using var factory = Factory(Policy(policy, permitLimit: 1, windowSeconds: 90));
@@ -346,6 +349,8 @@ public class AuthRateLimitingTests
     [InlineData("Register", "/auth/register")]
     [InlineData("ForgotPassword", "/auth/forgot-password")]
     [InlineData("ForgotPasswordIdentifier", "/auth/forgot-password")]
+    [InlineData("ResendVerification", "/auth/resend-verification")]
+    [InlineData("ResendVerificationIdentifier", "/auth/resend-verification")]
     [InlineData("VerifyEmail", "/auth/verify-email")]
     [InlineData("ResetPassword", "/auth/reset-password")]
     public async Task A_refused_request_does_not_touch_the_database(string policy, string path)
@@ -656,6 +661,9 @@ public class AuthRateLimitingTests
         Assert.Equal((5, 3600), (options.Register.PermitLimit, options.Register.WindowSeconds));
         Assert.Equal((5, 3600), (options.ForgotPassword.PermitLimit, options.ForgotPassword.WindowSeconds));
         Assert.Equal((3, 3600), (options.ForgotPasswordIdentifier.PermitLimit, options.ForgotPasswordIdentifier.WindowSeconds));
+        // O reenvio da verificacao tem os mesmos valores do forgot-password (keytography-024).
+        Assert.Equal((5, 3600), (options.ResendVerification.PermitLimit, options.ResendVerification.WindowSeconds));
+        Assert.Equal((3, 3600), (options.ResendVerificationIdentifier.PermitLimit, options.ResendVerificationIdentifier.WindowSeconds));
         Assert.Equal((10, 900), (options.VerifyEmail.PermitLimit, options.VerifyEmail.WindowSeconds));
         Assert.Equal((10, 900), (options.ResetPassword.PermitLimit, options.ResetPassword.WindowSeconds));
         Assert.Equal((5, 900), (options.ChangePassword.PermitLimit, options.ChangePassword.WindowSeconds));
@@ -668,6 +676,8 @@ public class AuthRateLimitingTests
     [InlineData("Login", "WindowSeconds", "86401")]
     [InlineData("ChangePassword", "PermitLimit", "-1")]
     [InlineData("ForgotPasswordIdentifier", "WindowSeconds", "999999")]
+    [InlineData("ResendVerification", "PermitLimit", "0")]
+    [InlineData("ResendVerificationIdentifier", "WindowSeconds", "999999")]
     public void A_value_out_of_range_fails_at_startup_without_echoing_it(string policy, string key, string value)
     {
         using var factory = Factory([($"RateLimiting:{policy}:{key}", value)]);

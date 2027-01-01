@@ -43,6 +43,7 @@ public static class AuthRateLimitingExtensions
             limiter.AddPolicy(RateLimitPolicies.ForgotPassword, context => Sliding(RateLimitKeys.Address(context), options.ForgotPassword));
             limiter.AddPolicy(RateLimitPolicies.VerifyEmail, context => Sliding(RateLimitKeys.Address(context), options.VerifyEmail));
             limiter.AddPolicy(RateLimitPolicies.ResetPassword, context => Sliding(RateLimitKeys.Address(context), options.ResetPassword));
+            limiter.AddPolicy(RateLimitPolicies.ResendVerification, context => Sliding(RateLimitKeys.Address(context), options.ResendVerification));
             limiter.AddPolicy(RateLimitPolicies.ChangePassword, context => Sliding(RateLimitKeys.User(context), options.ChangePassword));
         });
 
