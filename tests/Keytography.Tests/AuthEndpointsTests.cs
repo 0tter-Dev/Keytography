@@ -117,5 +117,5 @@ public class AuthEndpointsTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(ExtractToken(resetEmail.Body)));
     }
 
-    private static string ExtractToken(string emailBody) => emailBody[(emailBody.LastIndexOf(": ", StringComparison.Ordinal) + 2)..];
+    private static string ExtractToken(string emailBody) => AuthTestHelper.ExtractToken(emailBody);
 }

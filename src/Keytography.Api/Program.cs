@@ -1,5 +1,6 @@
 using Keytography.Api;
 using Keytography.Api.Auth;
+using Keytography.Api.Email;
 using Keytography.Api.Health;
 using Keytography.Api.OpenApi;
 using Keytography.Api.PasswordEvaluation;
@@ -57,7 +58,7 @@ builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((options, c
 
 builder.Services.AddAuthRateLimiting();
 
-builder.Services.AddScoped<IEmailSender, LoggingEmailSender>();
+builder.Services.AddEmailDelivery();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -169,6 +170,13 @@ var app = builder.Build();
 if (app.Environment.IsProduction())
 {
     ProductionConfigurationValidator.ThrowIfInvalid(app.Configuration);
+}
+
+// Fora de Production a configuracao de e-mail tambem falha cedo (provedor desconhecido, Smtp incompleto); em Production
+// as mesmas regras (mais estritas) ja rodaram acima, dentro do validador de producao (keytography-024).
+if (!app.Environment.IsProduction())
+{
+    EmailConfigurationValidator.ThrowIfInvalid(app.Configuration, production: false);
 }
 
 var proxySettings = ProxySettings.Read(app.Configuration);

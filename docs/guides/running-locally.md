@@ -77,7 +77,7 @@ ConnectionStrings__Keytography="Data Source=keytography-manual.db" \
 B=http://localhost:5247; J=/tmp/kt-jar.txt; H='content-type: application/json'
 code() { curl -s -o /dev/null -w "%{http_code}\n" "$@"; }
 
-# 2. Cadastro + verificação (o token aparece no log da API: "Use o token a seguir para confirmar seu e-mail: <TOKEN>")
+# 2. Cadastro + verificação (em desenvolvimento o e-mail vai só para o log da API; o token está numa linha própria, depois de "Use o token a seguir para confirmar seu e-mail")
 curl -s -X POST $B/auth/register -H "$H" -d '{"login":"manual","email":"manual@example.test","password":"Senha-Manual-1"}'
 curl -s -X POST $B/auth/verify-email -H "$H" -d '{"token":"<TOKEN DO LOG>"}'
 
@@ -139,6 +139,7 @@ Em `ASPNETCORE_ENVIRONMENT=Production` ([ADR-0009](../decisions/ADR-0009-product
 | `AllowedHosts` | nomes de host da API separados por `;`, nunca `*` |
 | `Proxy:KnownNetworks` **ou** `Proxy:Direct` | as redes CIDR do proxy (`Proxy__KnownNetworks__0=172.16.0.0/12`; `/0` é recusado) **ou** `Proxy__Direct=true` (API exposta sem proxy, `X-Forwarded-*` ignorados); só um dos dois |
 | `Hsts:MaxAgeDays` | opcional, de 1 a 730 (padrão 30); HSTS só em respostas HTTPS, sem `includeSubDomains` nem `preload` |
+| `Email:*` | `Provider=Smtp`, com host, porta, `Security` em `StartTls` ou `SslOnConnect`, usuário, senha e remetente (tabela em [Envio de e-mail](#envio-de-e-mail-email)); o `Log` grava o token e não é aceito |
 
 Em `Production` o cookie de refresh é sempre `Secure`, o erro inesperado responde `500` genérico (a exceção vai para o log) e `X-Forwarded-For`/`-Proto` só são honrados de `Proxy:KnownNetworks`.
 
@@ -154,6 +155,35 @@ dotnet run --project src/Keytography.Api --no-launch-profile
 
 No Git Bash do Windows use `$(pwd -W)` no lugar de `$PWD` (o `dotnet` não entende o caminho `/e/...`). Tire uma variável de cada vez e a API deve falhar ao subir nomeando a chave. Apague `keytography-manual.db` ao terminar. Os testes automáticos (`dotnet test`) cobrem cada caso (`ProductionHardeningTests`).
 
+## Envio de e-mail (`Email:*`)
+
+Desde o `keytography-024` ([ADR-0010](../decisions/ADR-0010-background-email-delivery.md)) o e-mail de verificação e o de redefinição saem por SMTP, **em segundo plano**: a API responde sem esperar o provedor, e uma fila em memória entrega com até 4 tentativas (esperas de 10 s, 60 s e 5 min). O comportamento está na [capability de autenticação](../capabilities/authentication-and-users/README.md).
+
+| Chave | Valor |
+| --- | --- |
+| `Email:Provider` | `Log` (padrão em desenvolvimento: o e-mail, **com o token**, só vai para o log) ou `Smtp`. Qualquer outro valor faz a API falhar ao subir, em qualquer ambiente. **`Production` exige `Smtp`** |
+| `Email:Smtp:Host` | servidor SMTP (obrigatório com `Smtp`) |
+| `Email:Smtp:Port` | de 1 a 65535 (padrão 587, a porta de `StartTls`; 465 é a de `SslOnConnect`) |
+| `Email:Smtp:Security` | `StartTls` ou `SslOnConnect` (a comparação é exata). `None` só é aceito **fora de `Production`, com `Host` de loopback e sem `Username` nem `Password`**, para um SMTP local de captura. `Auto` e `StartTlsWhenAvailable` nunca são aceitos. A validação do certificado do servidor é a do MailKit, sem desvio |
+| `Email:Smtp:Username` e `Email:Smtp:Password` | as duas, ou nenhuma (fora de `Production`); obrigatórias em `Production`. A senha só vem de segredo ou variável de ambiente (`Email__Smtp__Password`), nunca do `appsettings.json` versionado |
+| `Email:From:Address` | endereço do remetente (mesmo validador do cadastro) |
+| `Email:From:Name` | opcional, até 100 caracteres, sem caractere de controle |
+
+As mensagens de erro de configuração nomeiam a chave e o motivo, nunca o valor. Em variável de ambiente: `Email__Provider=Smtp`, `Email__Smtp__Host=...` (`__` no lugar de `:`).
+
+**Capturar os e-mails localmente** (banco descartável, nenhum e-mail sai da sua máquina). Com um SMTP de captura em loopback, por exemplo o [Mailpit](https://mailpit.axllent.org/) (`mailpit`, SMTP na porta 1025 e interface em `http://localhost:8025`), em um terminal POSIX, na raiz do repositório:
+
+```bash
+export ConnectionStrings__Keytography="Data Source=keytography-manual.db"
+export Email__Provider=Smtp Email__Smtp__Host=localhost Email__Smtp__Port=1025 Email__Smtp__Security=None
+export Email__From__Address=no-reply@keytography.test Email__From__Name=Keytography
+dotnet run --project src/Keytography.Api
+```
+
+Cadastre um usuário e peça **Esqueci minha senha** e `POST /auth/resend-verification`: os três e-mails aparecem na interface do Mailpit, e o log da API **não** traz token, endereço nem corpo. Se o SMTP local estiver parado, a requisição responde normalmente e o log mostra só o tipo da falha e o identificador da mensagem. Apague `keytography-manual.db` ao terminar.
+
+**Provedor real:** defina `Email__Smtp__Password` (e os demais `Email__*`) **no seu próprio terminal**, nunca em arquivo versionado nem em mensagem de commit ou de PR; use `Security=StartTls` (587) ou `SslOnConnect` (465). SPF, DKIM e DMARC do domínio do remetente são do DNS de quem implanta (o guia de implantação os detalha no plano `keytography-026`); sem eles a caixa de entrada pode classificar a mensagem como spam. Os testes automáticos (`EmailDeliveryServiceTests`, `SmtpEmailSenderTests`, `EmailDeliveryApiTests`, `EmailConfigurationTests` e `ProductionHardeningTests`) cobrem a fila, a política de falha, o remetente, o reenvio, o teto por conta e a validação da configuração.
+
 ## Limite de tentativas (`RateLimiting:*`)
 
 Desde o `keytography-023` os endpoints de autenticação limitam tentativas, em qualquer ambiente (`429` com `Retry-After`; o comportamento está na [capability de autenticação](../capabilities/authentication-and-users/README.md)). Cada política tem `PermitLimit` (de 1 a 1000) e `WindowSeconds` (de 1 a 86400); fora disso a API não sobe, e **não há chave para desligar**. O limite é em memória: reiniciar a API zera os contadores.
@@ -165,6 +195,8 @@ Desde o `keytography-023` os endpoints de autenticação limitam tentativas, em 
 | `Register` | `POST /auth/register` | endereço | 5 em 1 h |
 | `ForgotPassword` | `POST /auth/forgot-password` | endereço | 5 em 1 h |
 | `ForgotPasswordIdentifier` | `POST /auth/forgot-password` | endereço + e-mail | 3 em 1 h |
+| `ResendVerification` | `POST /auth/resend-verification` | endereço | 5 em 1 h |
+| `ResendVerificationIdentifier` | `POST /auth/resend-verification` | endereço + e-mail | 3 em 1 h |
 | `VerifyEmail` | `POST /auth/verify-email` | endereço | 10 em 15 min |
 | `ResetPassword` | `POST /auth/reset-password` | endereço | 10 em 15 min |
 | `ChangePassword` | `POST /auth/change-password` | usuário | 5 em 15 min |
@@ -218,7 +250,7 @@ A interface web (`keytography-007` em diante) é um projeto separado em `web/` (
 ### Primeiro acesso na interface web
 
 1. Abra `http://localhost:5173`: sem sessão, a interface leva ao login. Clique em **Criar conta** e preencha o formulário (o primeiro usuário cadastrado vira `Admin`).
-2. A API não envia e-mail de verdade em desenvolvimento: o token de verificação aparece no **log do `dotnet run`**, em uma linha como `E-mail (dev, nao enviado de verdade) para ... | Corpo: Use o token a seguir para confirmar seu e-mail: <TOKEN>`.
+2. Em desenvolvimento a API não envia e-mail de verdade (`Email:Provider=Log`, o padrão): o token de verificação aparece no **log do `dotnet run`**, numa entrada `E-mail (dev, nao enviado de verdade) para ... | Corpo: Use o token a seguir para confirmar seu e-mail (vale por 24 horas): <TOKEN>`, com o token (64 caracteres hexadecimais) em uma linha própria. Para receber o e-mail de verdade num SMTP local de captura, veja [Envio de e-mail](#envio-de-e-mail-email). Se o e-mail não chegar, use **Reenviar** (`POST /auth/resend-verification`, ver a capability de autenticação).
 3. Cole o token na tela **Verificar e-mail** (aberta após o cadastro) e, em seguida, entre com o login e a senha.
 4. Para redefinir a senha, use **Esqueci minha senha**; o token de redefinição também aparece no log da API (vale 1 hora) e vai na tela **Redefinir senha**.
 

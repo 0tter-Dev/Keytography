@@ -11,7 +11,8 @@ public static class RateLimitSettings
     public static readonly string[] PolicyNames =
     [
         "Login", "Register", "ForgotPassword", "VerifyEmail", "ResetPassword",
-        "LoginIdentifier", "ForgotPasswordIdentifier", "ChangePassword"
+        "LoginIdentifier", "ForgotPasswordIdentifier", "ChangePassword",
+        "ResendVerification", "ResendVerificationIdentifier"
     ];
 
     /// <summary>Todas as politicas no teto aceito (1000 por hora): o limitador segue ligado, so que folgado.</summary>

@@ -44,10 +44,15 @@ public sealed class RateLimitingOptions
 
     public RateLimitPolicyOptions ResetPassword { get; set; } = new(10, 15 * 60);
 
+    // Mesmos valores do forgot-password (keytography-024): reenviar a verificacao e pedir um e-mail a terceiros.
+    public RateLimitPolicyOptions ResendVerification { get; set; } = new(5, 60 * 60);
+
     // Por endereco + identificador informado (login ou e-mail).
     public RateLimitPolicyOptions LoginIdentifier { get; set; } = new(5, 15 * 60);
 
     public RateLimitPolicyOptions ForgotPasswordIdentifier { get; set; } = new(3, 60 * 60);
+
+    public RateLimitPolicyOptions ResendVerificationIdentifier { get; set; } = new(3, 60 * 60);
 
     // Por usuario autenticado.
     public RateLimitPolicyOptions ChangePassword { get; set; } = new(5, 15 * 60);
@@ -59,8 +64,10 @@ public sealed class RateLimitingOptions
         (nameof(ForgotPassword), ForgotPassword),
         (nameof(VerifyEmail), VerifyEmail),
         (nameof(ResetPassword), ResetPassword),
+        (nameof(ResendVerification), ResendVerification),
         (nameof(LoginIdentifier), LoginIdentifier),
         (nameof(ForgotPasswordIdentifier), ForgotPasswordIdentifier),
+        (nameof(ResendVerificationIdentifier), ResendVerificationIdentifier),
         (nameof(ChangePassword), ChangePassword)
     ];
 

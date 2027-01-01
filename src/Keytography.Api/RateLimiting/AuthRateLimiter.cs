@@ -11,10 +11,12 @@ public static class RateLimitPolicies
     public const string ForgotPassword = "forgot-password";
     public const string VerifyEmail = "verify-email";
     public const string ResetPassword = "reset-password";
+    public const string ResendVerification = "resend-verification";
     public const string ChangePassword = "change-password";
 
     public const string LoginIdentifier = "login-identifier";
     public const string ForgotPasswordIdentifier = "forgot-password-identifier";
+    public const string ResendVerificationIdentifier = "resend-verification-identifier";
 }
 
 /// <summary>
@@ -33,6 +35,7 @@ public sealed class AuthRateLimiter : IDisposable
     {
         Add(RateLimitPolicies.LoginIdentifier, options.Value.LoginIdentifier);
         Add(RateLimitPolicies.ForgotPasswordIdentifier, options.Value.ForgotPasswordIdentifier);
+        Add(RateLimitPolicies.ResendVerificationIdentifier, options.Value.ResendVerificationIdentifier);
     }
 
     /// <summary>Quantas particoes ja foram criadas (observavel pelos testes: a memoria nao cresce com identificadores inventados).</summary>
