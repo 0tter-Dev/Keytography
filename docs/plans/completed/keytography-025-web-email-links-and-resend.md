@@ -1,10 +1,10 @@
 ---
 id: keytography-025
-status: review
+status: completed
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
-actual_version_impact: pending
+actual_version_impact: minor
 priority: medium
 sequence: 26
 depends_on: [keytography-024]
@@ -166,3 +166,25 @@ Aprovadas no `Approval` ao ativar o plano.
 - `docs/STATUS.md` e `docs/ROADMAP.md`: status do plano.
 
 ## Outcome
+
+Entregue em 2027-01-02 pelo [PR #76](https://github.com/0tter-Dev/Keytography/pull/76), aprovado e mergeado pelo usuário na `main` com squash (`4ba7569`). Commit da branch: `0ac5de0`. O plano foi revisado e ativado no [PR #75](https://github.com/0tter-Dev/Keytography/pull/75) e implementado no PR #76.
+
+**Impacto de versão:** `minor`, como previsto (configuração `Web:BaseUrl` nova e obrigatória em `Production`, texto novo nos dois e-mails e funcionalidade nova na interface; nenhum endpoint, DTO ou contrato da API mudou, então `openapi.json` e `schema.d.ts` ficaram como estavam).
+
+**Entregue:**
+
+- `Web:BaseUrl` (`WebBaseUrl`): única fonte do domínio do link, nunca `Host`, `Origin` nem `X-Forwarded-Host`. Presente e inválida falha ao subir em qualquer ambiente (origem absoluta só com esquema, host e porta; `http` só em loopback fora de `Production`); `Production` exige a chave, `https` e igualdade, normalizada, com um item de `Cors:AllowedOrigins`; ausente fora de `Production` vale `http://localhost:5173`. As mensagens nomeiam a chave e nunca o valor.
+- E-mails de verificação e de redefinição com `{Web:BaseUrl}/verify-email#token=<token>` e `{Web:BaseUrl}/reset-password#token=<token>`, mais o token em texto como alternativa; o token nunca vai em caminho nem em consulta. O `EmailTokenIssuer` passa a montar o link.
+- Interface: `/verify-email` e `/reset-password` leem `#token=`, aceitam só `^[0-9A-F]{64}$` em um fragmento exatamente `#token=<token>`, preenchem o campo e removem o fragmento pelo roteador (`navigate({ hash: '' }, { replace: true })`, preservando `idx` e `key` do `history.state`). Nada é enviado até a pessoa clicar.
+- Reenvio da verificação só em `/verify-email`: mesma mensagem em todos os casos, botão desabilitado durante o pedido e por 60 s depois de qualquer resposta do servidor (`200` ou `429`), não depois de falha de rede; a contagem não é região ativa. O atalho do login para `403` continua um link simples.
+- [ADR-0011](../../decisions/ADR-0011-email-links-token-in-fragment.md) e seu índice, as capabilities `authentication-and-users` e `web-interface`, o guia `running-locally.md` (com o aviso do rastreamento de cliques) e o `README.md` da raiz (Current Scope).
+
+**Validação final:** `dotnet test` com 512 testes (459 existentes + 53 novos) em Debug e em Release, sem avisos de compilação, e governança documental dentro da suíte; `dotnet list package --vulnerable --include-transitive` sem pacote vulnerável; web com 823 testes (769 existentes + 54 novos), `lint`, `format:check` e `build` limpos; `api:types` sem deriva; CI verde no PR (`build` e `web`) e na `main` depois do merge.
+
+**Prova por mutação:** 45 mutantes cobrindo cada invariante e cada regra nova da Verification Matrix (43 na primeira rodada e 2 acrescentados depois, sobre o desabilitar do botão na espera e durante o pedido). Quatro sobreviveram na primeira rodada: três eram teste fraco e foram corrigidos (`w-token-to-title`, que só olhava o título final e agora espia a escrita em `Document.prototype.title`; `w-resend-no-enter-guard` e `w-resend-no-single-flight`, mascarados pelo botão desabilitado e agora exercitados por `submit` direto do formulário) e passaram a morrer; o quarto (`b-web-cors-compared-case-sensitive`) era equivalente, porque os dois lados da comparação com o CORS já saem normalizados, e foi eliminado trocando a comparação para `StringComparison.Ordinal`. Resultado final: 44 mortos por teste e 1 equivalente eliminado no código.
+
+**Verificação manual** (banco descartável, API em `Development`, SMTP local de captura em loopback, Vite local): cadastro e captura do e-mail (texto simples, acentos e link íntegros, token em linha própria); abrir o link em uma aba nova preencheu os 64 caracteres, tirou o fragmento do endereço, manteve `idx: 0` e `key` no `history.state`, não fez nenhuma chamada à API antes do clique, não gravou o token em armazenamento nem em URL de recurso, e `POST /auth/verify-email` só saiu depois do clique e respondeu `200`; "esqueci a senha" seguiu o mesmo caminho até definir a nova senha; em uma segunda conta não verificada, "Reenviar e-mail" mostrou a mensagem, desabilitou o botão com a contagem sem `role` e, com Enter no campo durante a espera, não enviou nada (um pedido, um e-mail novo). Os processos iniciados foram encerrados e o banco de teste removido; o `keytography.db` do usuário não foi tocado. **Pendente do usuário:** conferir, com o provedor real do `024`, que o rastreamento de cliques está desativado e que o link chega íntegro; o agente não o fez e este registro não o afirma.
+
+**Limitações aceitas:** as da seção `Known Limitations`, em especial: o token fica visível no campo até a confirmação, a espera de 60 s é só da interface (recarregar a página a reinicia), o reenvio só existe em `/verify-email` e provedores SMTP que reescrevem links (rastreamento de cliques) passam o destino, com o fragmento, pelo servidor deles; o guia `running-locally.md` e o `026` dizem para desativá-lo.
+
+**Fora do escopo, observado:** a tela "Esqueci minha senha" e o aviso "Conta criada" ainda falam em "token", o que continua correto porque o e-mail traz o token em texto. O `026` (implantação) segue em `backlog`, com a tarefa de documentar SPF, DKIM, DMARC e o rastreamento de cliques.
