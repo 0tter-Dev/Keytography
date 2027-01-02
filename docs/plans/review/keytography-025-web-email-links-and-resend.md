@@ -1,6 +1,6 @@
 ---
 id: keytography-025
-status: active
+status: review
 type: feat
 requires_pull_request: true
 expected_version_impact: minor
@@ -11,7 +11,8 @@ depends_on: [keytography-024]
 authorized_capabilities:
   - docs/capabilities/authentication-and-users/README.md
   - docs/capabilities/web-interface/README.md
-decision_records: []
+decision_records:
+  - docs/decisions/ADR-0011-email-links-token-in-fragment.md
 validation:
   - "web/: npm test, lint, format:check e build"
   - "dotnet test (testes novos dos links do e-mail, da configuração Web:BaseUrl e da recodificação do corpo pelo MimeKit; governança documental) em Debug e em Release, sem avisos"

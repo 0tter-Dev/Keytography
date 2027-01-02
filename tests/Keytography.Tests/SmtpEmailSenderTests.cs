@@ -49,6 +49,30 @@ public class SmtpEmailSenderTests
     private static Task SendAsync(SmtpEmailSender sender, string to = "ana@example.com", string subject = "Confirme seu e-mail - Keytography") =>
         sender.SendAsync(to, subject, $"Use o token a seguir:\r\n\r\n{Token}");
 
+    [Theory]
+    [InlineData(UserTokenPurpose.EmailVerification, "/verify-email")]
+    [InlineData(UserTokenPurpose.PasswordReset, "/reset-password")]
+    public async Task The_link_and_the_token_survive_the_mime_encoding_intact(UserTokenPurpose purpose, string path)
+    {
+        // keytography-025: a linha do link passa de 78 caracteres, entao o MimeKit recodifica o corpo; depois de
+        // serializar e decodificar, o link e o token precisam chegar exatamente como foram escritos.
+        var transport = new RecordingTransport();
+        var message = Keytography.Api.Auth.AuthEmailTemplates.Create(
+            "ana@example.com", purpose, Token, lifetimeHours: 24, webBaseUrl: "https://app.example.test");
+
+        await Sender(transport).SendAsync(message.ToEmail, message.Subject, message.Body);
+
+        var (sent, _) = Assert.Single(transport.Sent);
+        using var stream = new MemoryStream();
+        sent.WriteTo(stream);
+        stream.Position = 0;
+        var decoded = Assert.IsType<TextPart>(MimeMessage.Load(stream).Body).Text.Replace("\r\n", "\n");
+        var link = $"https://app.example.test{path}#token={Token}";
+        Assert.True(link.Length > 78);
+        Assert.Contains($"\n\n{link}\n\n", decoded);
+        Assert.Contains($"\n\n{Token}\n\n", decoded);
+    }
+
     [Fact]
     public async Task It_delivers_one_plain_text_message_to_the_stored_address()
     {

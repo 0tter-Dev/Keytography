@@ -138,7 +138,7 @@ public static class EmailConfigurationValidator
         }
     }
 
-    private static bool IsLoopback(string? host) =>
+    public static bool IsLoopback(string? host) =>
         !string.IsNullOrWhiteSpace(host)
         && (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
             || (IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address)));

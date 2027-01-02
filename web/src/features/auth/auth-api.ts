@@ -64,6 +64,14 @@ export function verifyEmail(body: { token: string }) {
   )
 }
 
+/** Reenvio da verificação: a API responde `200` igual para qualquer e-mail; só `429` e falha de rede diferem. */
+export function resendVerification(body: { email: string }) {
+  return run(
+    () => api.POST('/auth/resend-verification', { body }),
+    () => 'unknown',
+  )
+}
+
 export function forgotPassword(body: { email: string }) {
   return run(
     () => api.POST('/auth/forgot-password', { body }),
